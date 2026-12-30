@@ -1,0 +1,14 @@
+{
+  "components": [
+    "@corp/thing ? direct runtime low private",
+    "any ? direct runtime unknown registry",
+    "fork ? direct runtime unknown git",
+    "pinned 1.2.3 direct runtime medium registry",
+    "ranged ? direct runtime low registry",
+    "tarball ? direct runtime unknown url"
+  ],
+  "edges": [],
+  "warnings": [
+    "bun.lock: This lockfile type is not supported yet"
+  ]
+}

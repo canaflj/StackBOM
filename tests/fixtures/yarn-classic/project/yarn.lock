@@ -1,0 +1,34 @@
+# yarn lockfile v1
+
+
+"alias@npm:real-name@^2.0.0":
+  version "2.1.0"
+  resolved "https://registry.yarnpkg.com/real-name/-/real-name-2.1.0.tgz#abc"
+
+"from-git@git+https://github.com/x/from-git.git":
+  version "0.3.0"
+  resolved "git+https://github.com/x/from-git.git#0a1b"
+
+mac-only@^1.0.0:
+  version "1.0.0"
+  resolved "https://registry.yarnpkg.com/mac-only/-/mac-only-1.0.0.tgz#abc"
+
+tester@~3.0.0:
+  version "3.0.4"
+  resolved "https://registry.yarnpkg.com/tester/-/tester-3.0.4.tgz#abc"
+  dependencies:
+    util "^2.0.0"
+
+util@^1.0.0, util@^1.0.1:
+  version "1.0.0"
+  resolved "https://registry.yarnpkg.com/util/-/util-1.0.0.tgz#abc"
+
+util@^2.0.0:
+  version "2.0.0"
+  resolved "https://registry.yarnpkg.com/util/-/util-2.0.0.tgz#abc"
+
+web@^1.0.0:
+  version "1.2.0"
+  resolved "https://registry.yarnpkg.com/web/-/web-1.2.0.tgz#abc"
+  dependencies:
+    util "^1.0.0"

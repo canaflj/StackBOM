@@ -1,0 +1,10 @@
+[project]
+name = "demo"
+version = "1"
+dependencies = ["Web.Kit[fast]>=1", "member"]
+[project.optional-dependencies]
+excel = ["sheets"]
+[dependency-groups]
+dev = ["tester>=3"]
+[tool.uv.workspace]
+members = ["packages/*"]

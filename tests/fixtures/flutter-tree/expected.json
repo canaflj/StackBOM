@@ -1,0 +1,17 @@
+{
+  "components": [
+    "async 2.11.0 direct runtime high registry",
+    "corp_kit 3.0.0 direct runtime high private",
+    "flutter ? direct runtime low sdk",
+    "forked 1.0.0 direct runtime high git",
+    "http 1.2.0+1 direct runtime high registry",
+    "lints 4.0.0 direct dev high registry",
+    "meta 1.12.0 indirect runtime high registry"
+  ],
+  "edges": [
+    "async@2.11.0 > meta@1.12.0",
+    "flutter@ > meta@1.12.0",
+    "http@1.2.0+1 > async@2.11.0"
+  ],
+  "warnings": []
+}

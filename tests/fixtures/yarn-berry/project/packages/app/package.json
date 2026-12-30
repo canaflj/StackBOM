@@ -1,0 +1,6 @@
+{
+  "name": "app",
+  "dependencies": {
+    "web": "^1.0.0"
+  }
+}

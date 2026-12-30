@@ -1,0 +1,6 @@
+{
+  "name": "app",
+  "dependencies": {
+    "from-git": "git+https://github.com/x/from-git.git"
+  }
+}

@@ -1,0 +1,4 @@
+name: shared
+resolution: workspace
+dependencies:
+  async: ^2.0.0

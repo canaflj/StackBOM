@@ -1,0 +1,17 @@
+buildscript {
+    ext.retrofit_version = '2.9.0'
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:7.4.2' }
+}
+allprojects {
+    repositories {
+        maven { url 'https://jitpack.io' }
+        maven {
+            url "https://maven.corp.example/releases"
+            credentials { username 'bob'; password 's3cret' }
+        }
+    }
+}
+ext {
+    versions = [glide: '4.15.1', twice: '1.0']
+}

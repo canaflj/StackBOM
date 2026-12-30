@@ -1,0 +1,15 @@
+{
+  "name": "demo",
+  "version": "1.0.0",
+  "dependencies": {
+    "web": "^1.0.0",
+    "alias": "npm:real-name@^2.0.0",
+    "forgotten": "^9.0.0"
+  },
+  "devDependencies": {
+    "tester": "~3.0.0"
+  },
+  "optionalDependencies": {
+    "mac-only": "^1.0.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "components": [
+    "mac-only 1.0.0 direct optional high registry",
+    "pnpm 11.0.0 direct build high registry",
+    "real-name 2.1.0 direct runtime high registry",
+    "tester 3.0.4 direct dev high registry",
+    "util 1.0.0 indirect runtime high registry",
+    "util 2.0.0 indirect dev high registry",
+    "web 1.2.0 direct runtime high registry"
+  ],
+  "edges": [
+    "tester@3.0.4 > util@2.0.0",
+    "web@1.2.0 > util@1.0.0"
+  ],
+  "warnings": []
+}

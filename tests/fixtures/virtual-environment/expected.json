@@ -1,0 +1,23 @@
+{
+  "components": [
+    "absent ? direct runtime unknown registry",
+    "backport 1.0 indirect unknown high registry",
+    "old 1.0 direct runtime medium registry",
+    "old 1.1 indirect unknown high registry",
+    "sheets 2.0 indirect unknown high registry",
+    "speedups 4.0 indirect runtime high registry",
+    "tester 3.1 direct dev high registry",
+    "util 1.0 indirect runtime high registry",
+    "web-kit 1.5 direct runtime high registry"
+  ],
+  "edges": [
+    "tester@3.1 > util@1.0",
+    "web-kit@1.5 > speedups@4.0",
+    "web-kit@1.5 > util@1.0"
+  ],
+  "warnings": [
+    "env: 1 installed package(s) had no readable details",
+    "requirements.txt: absent is not installed",
+    "requirements.txt: old is pinned to 1.0, but installed is 1.1"
+  ]
+}

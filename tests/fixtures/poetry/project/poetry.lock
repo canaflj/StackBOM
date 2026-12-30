@@ -1,0 +1,42 @@
+[[package]]
+name = "sheets"
+version = "2.0"
+optional = true
+groups = ["main"]
+
+[[package]]
+name = "speedups"
+version = "4.0"
+optional = false
+groups = ["main"]
+
+[[package]]
+name = "tester"
+version = "3.1"
+optional = false
+groups = ["dev"]
+
+[package.dependencies]
+util = ">=1.0"
+
+[[package]]
+name = "util"
+version = "1.0"
+optional = false
+groups = ["main"]
+
+[[package]]
+name = "web-kit"
+version = "1.5"
+optional = false
+groups = ["main"]
+
+[package.dependencies]
+speedups = {version = ">=4", optional = true, markers = "extra == \"fast\""}
+util = "*"
+
+[package.extras]
+fast = ["speedups (>=4)"]
+
+[metadata]
+lock-version = "2.1"

@@ -1,0 +1,62 @@
+version = 1
+
+[[package]]
+name = "demo"
+version = "1"
+source = { editable = "." }
+dependencies = [
+    { name = "member" },
+    { name = "web-kit", extra = ["fast"] },
+]
+
+[package.optional-dependencies]
+excel = [{ name = "sheets" }]
+
+[package.dev-dependencies]
+dev = [{ name = "tester" }]
+
+[[package]]
+name = "member"
+version = "1"
+source = { editable = "packages/member" }
+dependencies = [{ name = "inner" }]
+
+[[package]]
+name = "inner"
+version = "0.5"
+source = { registry = "https://pypi.example.com/simple" }
+
+[[package]]
+name = "sheets"
+version = "2.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "tester"
+version = "3.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [{ name = "util", version = "2.0" }]
+
+[[package]]
+name = "speedups"
+version = "4.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "util"
+version = "1.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "util"
+version = "2.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "web-kit"
+version = "1.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [{ name = "util", version = "1.0" }]
+
+[package.optional-dependencies]
+fast = [{ name = "speedups" }]

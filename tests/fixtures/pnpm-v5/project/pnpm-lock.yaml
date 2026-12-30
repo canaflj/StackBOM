@@ -1,0 +1,38 @@
+lockfileVersion: '5.4'
+
+dependencies:
+  alias: /real-name/2.1.0
+  web: 1.2.0_tester@3.0.4
+
+devDependencies:
+  tester: 3.0.4
+
+optionalDependencies:
+  mac-only: 1.0.0
+
+packages:
+
+  /mac-only/1.0.0:
+    resolution: {integrity: sha512-x}
+    optional: true
+
+  /real-name/2.1.0:
+    resolution: {integrity: sha512-x}
+
+  /tester/3.0.4:
+    resolution: {integrity: sha512-x}
+    dependencies:
+      util: 2.0.0
+    dev: true
+
+  /util/1.0.0:
+    resolution: {integrity: sha512-x}
+
+  /util/2.0.0:
+    resolution: {integrity: sha512-x}
+    dev: true
+
+  /web/1.2.0_tester@3.0.4:
+    resolution: {integrity: sha512-x}
+    dependencies:
+      util: 1.0.0

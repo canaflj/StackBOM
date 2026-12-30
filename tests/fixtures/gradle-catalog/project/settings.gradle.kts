@@ -1,0 +1,2 @@
+pluginManagement { repositories { google() } }
+include(":app")

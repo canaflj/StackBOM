@@ -1,0 +1,14 @@
+name: app
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  corp_kit:
+    hosted: https://pub.corp.example
+    version: ^3.0.0
+  forked:
+    git: https://github.com/x/forked.git
+  shared:
+    path: packages/shared
+dev_dependencies:
+  lints: ^4.0.0

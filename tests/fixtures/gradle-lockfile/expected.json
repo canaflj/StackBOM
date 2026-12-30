@@ -1,0 +1,12 @@
+{
+  "components": [
+    "com.android.tools.build:gradle 8.3.0 indirect build high registry",
+    "com.google.code.gson:gson 2.10.1 direct runtime high registry",
+    "com.google.dagger:dagger-compiler 2.50 indirect build high registry",
+    "com.squareup.okhttp3:okhttp 4.12.0 direct runtime high registry",
+    "com.squareup.okio:okio 3.6.0 indirect runtime high registry",
+    "junit:junit 4.13.2 direct dev high registry"
+  ],
+  "edges": [],
+  "warnings": []
+}

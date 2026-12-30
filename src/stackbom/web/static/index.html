@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="stackbom-token" content="{{token}}">
+<title>StackBOM</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<script src="/static/menu.js"></script>
+<link rel="stylesheet" href="/static/app.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><a href="#/projects" aria-label="StackBOM, all projects"><img src="/static/icon.svg" alt="" width="26" height="26"><b>StackBOM</b></a><button type="button" id="fold"></button></div>
+    <nav id="nav" aria-label="Main"></nav>
+    <p class="side-foot">Version {{version}}<br>Runs only on this computer</p>
+  </aside>
+  <div class="body">
+    <header class="top">
+      <button type="button" class="btn icon menu" id="menu" aria-label="Menu" aria-controls="side"></button>
+      <div class="crumb" id="crumb"></div>
+      <form class="quick" id="quick" role="search"><input type="search" aria-label="Search all projects" placeholder="Search all projects: package, version or CVE" maxlength="200"></form>
+      <div class="row" id="tools"></div>
+    </header>
+    <div id="progress" aria-live="polite"></div>
+    <div class="view">
+      <main id="main" tabindex="-1"><p class="empty">Loading…</p></main>
+      <section class="details" id="details" hidden aria-label="Details"></section>
+    </div>
+  </div>
+</div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<noscript>StackBOM needs JavaScript to show its pages.</noscript>
+</body>
+</html>

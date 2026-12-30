@@ -1,0 +1,23 @@
+{
+  "components": [
+    "androidx.compose.ui:ui ? direct runtime unknown registry",
+    "androidx.compose:compose-bom 2024.02.00 direct build medium registry",
+    "androidx.room:room-compiler 2.6.1 direct build low registry",
+    "androidx.room:room-runtime 2.6.1 direct runtime low registry",
+    "com.android.application 8.3.0 direct build medium registry",
+    "com.google.code.gson:gson 2.10.1 direct runtime medium registry",
+    "com.squareup.leakcanary:leakcanary-android 2.13 direct dev medium registry",
+    "com.squareup.okhttp3:logging-interceptor 4.12.0 direct runtime medium registry",
+    "com.squareup.okhttp3:okhttp 4.12.0 direct runtime medium registry",
+    "junit:junit 4.13.2 direct dev medium registry",
+    "org.example:ranged ? direct runtime low registry",
+    "org.example:unused 1.0 indirect unknown medium registry",
+    "org.jetbrains.kotlin.android 1.9.22 direct build medium registry",
+    "vendor-sdk 1.4 direct runtime medium path"
+  ],
+  "edges": [],
+  "warnings": [
+    ".: No gradle.lockfile",
+    "app/build.gradle.kts: Some dependencies here are worked out by code, so they are not listed. See line 23."
+  ]
+}

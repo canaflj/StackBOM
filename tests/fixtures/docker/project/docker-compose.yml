@@ -1,0 +1,14 @@
+x-db: &db
+  image: postgres
+services:
+  db:
+    <<: *db
+  cache:
+    image: "redis:${REDIS_TAG:-7.2}"   # note
+  own:
+    build: .
+    image: mycompany/app:dev
+  queue:
+    image: rabbitmq:${RABBIT}
+  odd:
+    image: ${WHOLE_IMAGE}

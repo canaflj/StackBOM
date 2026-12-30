@@ -1,0 +1,14 @@
+{
+  "components": [
+    "args 2.4.0 direct runtime medium registry",
+    "collection ? direct runtime unknown registry",
+    "old ? direct runtime unknown path",
+    "path ? direct runtime low registry",
+    "test ? direct dev low registry",
+    "yaml ? direct runtime unknown registry"
+  ],
+  "edges": [],
+  "warnings": [
+    "pubspec.yaml: No pubspec.lock"
+  ]
+}

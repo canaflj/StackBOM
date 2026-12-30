@@ -1,0 +1,42 @@
+name: StackBOM
+description: Lists every dependency of a project, and can fail on known vulnerabilities or licences you do not allow.
+branding:
+  icon: layers
+  color: green
+
+inputs:
+  folder:
+    description: The folder to scan
+    default: "."
+  exclude:
+    description: Folder names to skip, one per line
+    default: ""
+  online:
+    description: >-
+      "true" to check for vulnerabilities, newer versions and end-of-life dates. This sends the names and versions of
+      public packages to the sites listed in the README.
+    default: "false"
+  fail-on:
+    description: Fail if a vulnerability this severe or worse is found (critical, high, medium or low). Needs online.
+    default: ""
+  deny-licence:
+    description: Licence groups or names that are not allowed, one per line. For example "strong copyleft" or "AGPL-3.0*"
+    default: ""
+  export:
+    description: Files to save, one per line, ending in .json (CycloneDX), .html, .xlsx or .csv. Nothing is uploaded.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      # Inputs only arrive as environment variables, so they can never become part of the script.
+      env:
+        INPUT_FOLDER: ${{ inputs.folder }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+        INPUT_ONLINE: ${{ inputs.online }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_DENY: ${{ inputs.deny-licence }}
+        INPUT_EXPORT: ${{ inputs.export }}
+        ACTION_FOLDER: ${{ github.action_path }}
+      run: bash "$ACTION_FOLDER/action.sh"

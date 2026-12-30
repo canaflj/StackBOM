@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "sources": [
+      {
+        "name": "pypi",
+        "url": "https://pypi.org/simple"
+      }
+    ]
+  },
+  "default": {
+    "web-kit": {
+      "index": "pypi",
+      "version": "==1.5"
+    },
+    "util": {
+      "version": "==1.0"
+    }
+  },
+  "develop": {
+    "tester": {
+      "version": "==3.1"
+    },
+    "util": {
+      "version": "==1.0"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+[[source]]
+url = "https://pypi.org/simple"
+name = "pypi"
+[packages]
+web-kit = "*"
+[dev-packages]
+tester = ">=3"

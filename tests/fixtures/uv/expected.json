@@ -1,0 +1,17 @@
+{
+  "components": [
+    "inner 0.5 direct runtime high private",
+    "sheets 2.0 direct optional high registry",
+    "speedups 4.0 indirect runtime high registry",
+    "tester 3.1 direct dev high registry",
+    "util 1.0 indirect runtime high registry",
+    "util 2.0 indirect dev high registry",
+    "web-kit 1.5 direct runtime high registry"
+  ],
+  "edges": [
+    "tester@3.1 > util@2.0",
+    "web-kit@1.5 > speedups@4.0",
+    "web-kit@1.5 > util@1.0"
+  ],
+  "warnings": []
+}

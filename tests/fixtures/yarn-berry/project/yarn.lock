@@ -1,0 +1,64 @@
+__metadata:
+  version: 8
+
+"alias@npm:real-name@^2.0.0":
+  version: 2.1.0
+  resolution: "real-name@npm:2.1.0"
+  languageName: node
+  linkType: hard
+
+"app@workspace:packages/app":
+  version: 0.0.0-use.local
+  resolution: "app@workspace:packages/app"
+  dependencies:
+    web: "npm:^1.0.0"
+  languageName: node
+  linkType: soft
+
+"demo@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "demo@workspace:."
+  dependencies:
+    web: "npm:^1.0.0"
+  languageName: node
+  linkType: soft
+
+"mac-only@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "mac-only@npm:1.0.0"
+  languageName: node
+  linkType: hard
+
+"tester@npm:~3.0.0":
+  version: 3.0.4
+  resolution: "tester@npm:3.0.4"
+  dependencies:
+    util: "npm:^2.0.0"
+  languageName: node
+  linkType: hard
+
+"tester@npm:^2.0.0":
+  version: 2.9.0
+  resolution: "tester@npm:2.9.0"
+  languageName: node
+  linkType: hard
+
+"util@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "util@npm:1.0.0"
+  languageName: node
+  linkType: hard
+
+"util@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "util@npm:2.0.0"
+  languageName: node
+  linkType: hard
+
+"web@npm:^1.0.0":
+  version: 1.2.0
+  resolution: "web@npm:1.2.0"
+  dependencies:
+    util: "npm:^1.0.0"
+  languageName: node
+  linkType: hard

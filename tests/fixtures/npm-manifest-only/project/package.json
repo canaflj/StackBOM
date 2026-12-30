@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "pinned": "1.2.3",
+    "ranged": "^1.0.0",
+    "any": "*",
+    "@corp/thing": "^1.0.0",
+    "fork": "someone/fork#main",
+    "tarball": "https://user:pw@files.example.com/t.tgz?token=x"
+  }
+}

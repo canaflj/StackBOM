@@ -1,0 +1,19 @@
+{
+  "components": [
+    "androidx.core:core ? direct runtime low registry",
+    "com.android.tools.build:gradle 7.4.2 direct build medium registry",
+    "com.corp.secret:kit 5.0 direct runtime medium private",
+    "com.github.bumptech.glide:glide 4.15.1 direct runtime low registry",
+    "com.github.someone:repo v1.2 direct runtime medium git",
+    "com.squareup.okio:okio 3.4.0 direct runtime low registry",
+    "com.squareup.retrofit2:retrofit 2.9.0 direct runtime low registry",
+    "commons-codec:commons-codec 1.15 direct runtime medium registry",
+    "commons-io:commons-io 2.11.0 direct runtime medium registry",
+    "junit:junit 4.13 direct dev medium registry",
+    "org.slf4j:slf4j-api ? direct runtime unknown registry"
+  ],
+  "edges": [],
+  "warnings": [
+    ".: No gradle.lockfile"
+  ]
+}

@@ -1,0 +1,13 @@
+# comment
+-r reqs/base.txt
+-c constraints.txt
+pinned==1.2.3 \
+    --hash=sha256:abc
+ranged>=1,<2  # why
+wildcard==1.*
+held
+Win.Thing==4 ; sys_platform == "win32"
+fork @ git+https://user:secret@github.com/x/fork.git@main
+-e .
+this is not a requirement
+-r ../outside.txt

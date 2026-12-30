@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# Sample projects are kept exactly as they are.
+tests/fixtures/** -text
