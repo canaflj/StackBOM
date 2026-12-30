@@ -20,7 +20,7 @@ ECOSYSTEM = {"python": "Python", "npm": "npm", "dart": "Flutter/Dart", "maven": 
 PACKAGES = (("Package", 34), ("Version", 14), ("Asked for as", 16), ("Type", 15), ("Direct or indirect", 16), ("Use", 14), ("Vulnerability", 17),
             ("Known issues", 13), ("Worst severity", 14), ("Issue IDs", 30), ("Update to", 13), ("Latest version", 14), ("Licence", 22),
             ("Licence group", 16), ("Licence rule", 22), ("Comes from", 16), ("Confidence", 12), ("Why not checked", 24), ("Deprecated", 24), ("Fixes until", 14), ("Found in", 60))
-ISSUES = (("Severity", 11), ("CVSS", 8), ("Attacked now", 16), ("Chance of attack in 30 days", 16), ("Package", 28), ("Version", 13), ("Type", 15), ("Issue", 24), ("Also known as", 28), ("Summary", 70),
+ISSUES = (("Severity", 11), ("CVSS", 8), ("Exploited now", 16), ("Chance of being exploited in 30 days", 16), ("Package", 28), ("Version", 13), ("Type", 15), ("Issue", 24), ("Also known as", 28), ("Summary", 70),
           ("Affected versions", 26), ("Fixed in", 13), ("Match", 14), ("Published", 12))
 
 
@@ -75,7 +75,7 @@ def summary_rows(project: str, scan: dict[str, Any]) -> list[list[Any]]:
             ["Online checks", "On" if online else "Off: vulnerabilities and newer versions were not checked"],
             ["Packages", c["components"]], ["Direct packages", c["direct"]], ["Indirect packages", c["components"] - c["direct"]],
             ["Vulnerable packages", checked(c["affected"])], ["Packages to review", checked(c["review"])], ["Packages not checked", c["unchecked"]],
-            ["Known issues attacked now", _known(scan)], ["Updates available", checked(c["outdated"])], ["Licence unknown", c["no_licence"]], ["Warnings", c["warnings"]]]
+            ["Known issues exploited now", _known(scan)], ["Updates available", checked(c["outdated"])], ["Licence unknown", c["no_licence"]], ["Warnings", c["warnings"]]]
 
 
 # -- CSV ----------------------------------------------------------------------

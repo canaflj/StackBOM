@@ -54,7 +54,7 @@ The tests check most of these. During a test scan, going online, starting a prog
 | `src/stackbom/parsers/` | One file per package type. Each reads a folder and returns packages, links and warnings |
 | `src/stackbom/lookups.py` | Online checks |
 | `src/stackbom/versions.py` | Which version is newer, for each package type |
-| `src/stackbom/exploits.py`, `support.py` | What is attacked, and until when versions are supported |
+| `src/stackbom/exploits.py`, `support.py` | What is exploited, and until when versions are supported |
 | `src/stackbom/trial/` | Testing an update. `managers.py` is for Yarn and pnpm. `suite.py` runs the project's own tests |
 | `src/stackbom/change/` | Installing and undoing an update |
 | `src/stackbom/compare.py`, `licences.py` | What changed between scans, and licence rules |

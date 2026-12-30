@@ -199,4 +199,4 @@ def test_attacked_issues_come_first():
     by_name["GHSA-2"]["severity"], by_name["GHSA-3"]["severity"], by_name["GHSA-3"]["exploited"] = "critical", "low", "2024-01-01"
     assert [c["name"] for c, _ in report.fix_first(data)] == ["attacked", "worst", "mild"]
     text = Page(FORMATS["webpage"].write("p", data)).text
-    assert re.search(r"Fix first.*attacked.*Attacked now \(listed 2024-01-01\).*worst.*mild", text, re.S)
+    assert re.search(r"Fix first.*attacked.*Exploited now \(listed 2024-01-01\).*worst.*mild", text, re.S)

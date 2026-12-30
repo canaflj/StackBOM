@@ -2,7 +2,7 @@
 
 StackBOM lists every library and dependency in a project folder, in a dashboard on your own
 computer. It shows known vulnerabilities, newer versions, licences and which package brought
-in which, what is being attacked right now, and until when a version still gets fixes. You can also test
+in which, what is being exploited right now, and until when a version still gets fixes. You can also test
 an update, install it, and undo it. A scan never runs the project's code or changes the project. StackBOM only changes a
 project when you choose to install or undo an update.
 
@@ -133,11 +133,11 @@ puts the old versions back later. Work you did in the meantime stays: if undoing
 ## What to fix first
 
 With online checks on, the overview lists vulnerable packages in this order: malicious packages, issues that are
-**attacked now** (on [CISA's list](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)), then by severity.
-The percentage next to an issue is the chance that someone attacks it in the next 30 days
+**exploited now** (on [CISA's list](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)), then by severity.
+The percentage next to an issue is the chance that someone exploits it in the next 30 days
 ([EPSS](https://www.first.org/epss/)). It is a general estimate, not about your project.
 
-**Support dates** shows until when the version you use gets fixes, from [endoflife.date](https://endoflife.date).
+**End-of-Life** shows until when the version you use gets fixes, from [endoflife.date](https://endoflife.date).
 It also covers well-known container images, such as `python:3.8`. Only well-known products have such a date.
 
 ## Across scans and projects
@@ -199,7 +199,7 @@ The result is also shown on the workflow's summary page. It needs Python 3.11 or
   except when you start an update test yourself.
 - When on, it sends package names and versions to `api.osv.dev`, `pypi.org`, `registry.npmjs.org`,
   `pub.dev`, `dl.google.com` and `repo1.maven.org`. File paths, project names and code are never sent.
-- It also downloads the list of attacked issues from `www.cisa.gov`, sends numbers of public issues (CVE) to
+- It also downloads the list of exploited issues from `www.cisa.gov`, sends numbers of public issues (CVE) to
   `api.first.org`, and asks `endoflife.date` about well-known products by name, such as `django`. If you turned
   online checks on in an earlier version, these sites are not used until you agree to them.
 - Installing an update uses the same sites. The package tools then use your own settings, so they can also contact your private registry.
@@ -214,8 +214,9 @@ The result is also shown on the workflow's summary page. It needs Python 3.11 or
   only packages from well-known public groups (such as `androidx`) are sent.
 - Anything that was not checked says so, with the reason. It is never shown as safe.
 - Scans are saved only on your computer. Settings shows the folder.
-- The dashboard accepts connections only from your own computer. On a computer shared with
-  other people, anyone signed in at the same time could open it.
+- The dashboard accepts connections only from your own computer. StackBOM has no login, because it is made for one
+  person on their own computer. Do not make it available to other computers. On a computer shared with other people,
+  anyone signed in at the same time could open it, see your scans and change your projects.
 
 ## What it reads
 
@@ -258,7 +259,7 @@ worked out from build code, or an image tag that can change; *unknown* = no vers
 - **JavaScript libraries copied into the project** are recognised by file name or first comment. Only well-known public ones, such as
   jQuery, Bootstrap and Chart.js, are checked online. Any other file in a `vendor` folder is listed as a local file and never sent.
 - **Install scripts** (`.sh`, `.ps1`, `.bat`, `Dockerfile`) that install packages by name are reported as warnings. What they install is not listed.
-- **Support dates** exist only for well-known products.
+- **End-of-Life dates** exist only for well-known products.
 - **Built-in modules**, such as `os` in Python or `fs` in Node.js, are part of the language and are not listed.
 
 Files it finds but cannot read are listed as warnings, so a short list is never mistaken for a complete one.

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.12.1
+
+- "Attack" is now called "Exploited", and "Attacked now" is "Exploited now", in the dashboard, the terminal and the exported reports.
+  The field names in the CycloneDX file are the same as before
+- The "Support dates" page is now called "End-of-Life", and so is its label "No more fixes"
+
 ## 0.12.0
 
 - Scans, update tests, installations and undoing show their progress in a window: each step with a check mark and how long it took,

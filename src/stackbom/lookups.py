@@ -32,8 +32,8 @@ SITES = (
     {"site": "pub.dev", "purpose": "Latest version and licence of Flutter and Dart packages", "sends": "Package names and versions"},
     {"site": "dl.google.com", "purpose": "Latest version and licence of Android packages", "sends": "Package names and versions"},
     {"site": "repo1.maven.org", "purpose": "Latest version and licence of Android and Java packages", "sends": "Package names and versions"},
-    {"site": exploits.KEV_SITE, "purpose": "Which known issues are being attacked now", "sends": "Nothing: the whole list is downloaded"},
-    {"site": exploits.EPSS_SITE, "purpose": "How likely an attack on a known issue is", "sends": "Numbers of known issues (CVE)"},
+    {"site": exploits.KEV_SITE, "purpose": "Which known issues are being exploited now", "sends": "Nothing: the whole list is downloaded"},
+    {"site": exploits.EPSS_SITE, "purpose": "How likely it is that a known issue is exploited", "sends": "Numbers of known issues (CVE)"},
     {"site": support.SITE, "purpose": "Until when a version gets fixes", "sends": "Names of well-known products, such as django"},
 )
 FIRST_SITES = tuple(s["site"] for s in SITES[:6])  # the ones there were before users' agreement was saved by site

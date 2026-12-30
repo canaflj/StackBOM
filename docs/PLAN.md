@@ -26,7 +26,7 @@ Licence: Apache-2.0. All code is written from scratch.
 - Export: CycloneDX JSON, web page, Excel, CSV
 - Testing whether an update fits, for Python, npm, Yarn, pnpm, Flutter/Dart and Gradle, and running the project's own tests with it
 - Showing how to make an update, installing it after its tests passed, and undoing it
-- What to fix first: attacked now (CISA KEV), and chance of attack (EPSS)
+- What to fix first: exploited now (CISA KEV), and chance of being exploited (EPSS)
 - End-of-life dates, for packages and container images
 - Comparing scans, searching all projects, licence rules
 - A GitHub Action
@@ -84,8 +84,8 @@ Turned on by the user. The first time, a screen lists exactly which sites are co
 | Vulnerabilities | OSV (`api.osv.dev`) for PyPI, npm, Pub and Maven packages |
 | Latest version and licence | `pypi.org`, `registry.npmjs.org`, `pub.dev` |
 | Latest version and licence, Android | Google Maven and Maven Central (licence from the package's POM file) |
-| Issues that are attacked now | CISA's list (`www.cisa.gov`), downloaded whole |
-| Chance of attack in the next 30 days | EPSS (`api.first.org`), by CVE number |
+| Issues that are exploited now | CISA's list (`www.cisa.gov`), downloaded whole |
+| Chance of being exploited in the next 30 days | EPSS (`api.first.org`), by CVE number |
 | End-of-life dates | `endoflife.date`, by product name |
 
 - Only package names and versions, and CVE numbers, are sent. Never file paths, project names or source code.
@@ -95,7 +95,7 @@ Turned on by the user. The first time, a screen lists exactly which sites are co
 - The sites a user agreed to are saved. A site added in a later version is not used until the user has seen it.
 - `endoflife.date` publishes which packages it knows. Matching happens on the user's computer, so it is only asked
   about products it knows, never about other packages.
-- No date is not the same as supported, and an issue without a CVE number has no known chance of attack. Both say so.
+- No date is not the same as supported, and an issue without a CVE number has no known chance of being exploited. Both say so.
 - Latest versions are kept for one day. Vulnerabilities are checked again on every scan.
 - If a lookup fails, the result is "not checked", never "clean".
 - The same issue under several ids (CVE, GHSA, PYSEC) is shown once.
@@ -171,7 +171,7 @@ Each scan is kept. Licence rules are applied when a scan is shown, so a changed 
 5. **Vulnerabilities:** severity, affected package, fixed version, and a plain-language suggestion.
 6. **Licences:** grouped by licence, with unknown listed first.
 7. **Outdated:** current and latest version, marked major, minor or patch.
-8. **Support dates:** until when each version gets fixes, ended ones first.
+8. **End-of-Life:** until when each version gets fixes, ended ones first.
 9. **Update tests:** every update that was tested, with the result and the reason, and how to make it. Installed updates, with Undo.
 10. **Scan history:** every earlier scan, which can be opened again or compared with another.
 11. **Export:** CycloneDX, web page, Excel and CSV.

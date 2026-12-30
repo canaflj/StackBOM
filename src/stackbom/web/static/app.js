@@ -54,7 +54,7 @@ const RESULT = {
   loads: ['medium', 'Loads, no tests', 'It can be installed, and the packages your project asks for still load. No tests were found in your project, so whether the app works is not known.'],
   breaks: ['critical', 'Tests fail', 'Something that works today fails with the new version.'],
   untested: ['unknown', 'No answer', 'This update could not be tested.']};
-const SUPPORT = {ended: ['critical', 'No more fixes'], soon: ['medium', 'Ends soon'], supported: ['clear', 'Supported']};
+const SUPPORT = {ended: ['critical', 'End-of-Life'], soon: ['medium', 'Ends soon'], supported: ['clear', 'Supported']};
 const LICENCE = {unknown: 'Unknown', 'strong copyleft': 'Strong copyleft', other: 'Other', 'weak copyleft': 'Weak copyleft', permissive: 'Permissive'};
 const ORDER = {severity: Object.keys(SEVERITY), status: Object.keys(STATUS), update: ['major', 'minor', 'patch', 'current'], licence: Object.keys(LICENCE)};
 
@@ -103,7 +103,7 @@ const day = iso => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {da
 const chance = n => n < 0.01 ? 'below 1%' : n >= 0.995 ? 'over 99%' : `${Math.round(n * 100)}%`;
 // What to fix first: malicious, then attacked now, then by severity, then by chance of attack. The same as urgency() in report.py.
 const urgency = f => (f.malicious ? 0 : 1e6) + (f.exploited ? 0 : 1e5) + ORDER.severity.indexOf(f.severity) * 1e4 - (f.epss || 0) * 1000 - (f.score || 0) / 100;
-const attack = f => f.malicious ? h('span', {class: 'chip major'}, 'Malicious') : f.exploited ? h('span', {class: 'chip major', title: `On CISA's list since ${f.exploited}`}, 'Attacked now') : typeof f.epss === 'number' ? h('span', {class: 'one', title: 'Chance of an attack somewhere in the next 30 days (EPSS)'}, chance(f.epss)) : h('span', {class: 'muted'}, 'Not known');
+const attack = f => f.malicious ? h('span', {class: 'chip major'}, 'Malicious') : f.exploited ? h('span', {class: 'chip major', title: `On CISA's list since ${f.exploited}`}, 'Exploited now') : typeof f.epss === 'number' ? h('span', {class: 'one', title: 'Chance that it is exploited somewhere in the next 30 days (EPSS)'}, chance(f.epss)) : h('span', {class: 'muted'}, 'Not known');
 const supportTag = c => badge(...SUPPORT[c.support]);
 const until = c => c.support_until ? day(c.support_until) : c.support === 'supported' ? 'No end date yet' : 'No date given';
 const newSites = () => S.state.settings.online ? S.state.sites.filter(x => !S.state.settings.sites.includes(x.site)) : [];
@@ -234,7 +234,7 @@ function advice(c) {
 // The columns of a list of known issues. only: for one package, so its name is left out and there is room for more.
 const issueColumns = only => [
   {id: 'severity', title: 'Severity', sort: r => ORDER.severity.indexOf(r.severity) * 100 - (r.score || 0), cell: r => [severity(r.severity), r.score !== null && h('small', null, `CVSS ${r.score.toFixed(1)}`)]},
-  {id: 'attack', title: 'Attack', sort: urgency, cell: r => [attack(r), only && r.exploited && h('small', null, `On CISA's list since ${r.exploited}`)], cls: 'one'},
+  {id: 'attack', title: 'Exploited', sort: urgency, cell: r => [attack(r), only && r.exploited && h('small', null, `On CISA's list since ${r.exploited}`)], cls: 'one'},
   !only && {id: 'package', title: 'Package', sort: r => r.component.name, cell: r => [packageLink(r.component), h('small', {class: 'mono'}, r.component.version)]},
   {id: 'issue', title: 'Issue', sort: r => r.advisory, cls: 'wide', cell: r => [r.summary, h('small', null, advisoryLink(r.advisory), r.aliases.filter(a => only || a.startsWith('CVE')).map(a => ` · ${a}`))]},
   {id: 'range', title: 'Affected versions', cell: r => r.affected || '–', cls: 'ver'},
@@ -246,7 +246,7 @@ const issueColumns = only => [
 
 function offNotice() {
   const s = S.scan;
-  if (s.online && newSites().length) return h('div', {class: 'notice'}, h('p', null, h('b', null, 'New checks are available. '), 'Which issues are being attacked now, and until when versions get fixes. They use sites you have not agreed to yet.'), button('See what is sent', askOnline, 'main'));
+  if (s.online && newSites().length) return h('div', {class: 'notice'}, h('p', null, h('b', null, 'New checks are available. '), 'Which issues are being exploited now, and until when versions get fixes. They use sites you have not agreed to yet.'), button('See what is sent', askOnline, 'main'));
   if (s.online) return null;
   return h('div', {class: 'notice'}, h('p', null, h('b', null, 'Vulnerabilities and updates have not been checked. '),
     S.state.settings.online ? 'Online checks are now on. Scan again to use them.' : 'Online checks are off, so nothing here should be read as safe.'),
@@ -287,11 +287,11 @@ const PAGES = {
       ...s.warnings.map(w => h('li', null, h('span', {class: 'mono'}, w.file || '.'), h('br'), w.message))];
     return [heading(project.name, `${project.folder}. Scanned ${when(s.finished)} in ${s.seconds} seconds.`), offNotice(),
       h('div', {class: 'stats'}, stat('Packages', c.components, `${c.direct} direct, ${c.components - c.direct} indirect`, null, 'packages'),
-        stat('Vulnerable', s.online ? c.affected : '–', s.online ? `${count(s.findings.filter(f => f.confirmed).length, 'known issue')}${c.exploited ? `, ${c.exploited} attacked now` : ''}${c.review ? `, ${c.review} to review` : ''}` : 'not checked', s.online && c.affected ? 'critical' : null, 'vulnerabilities'),
+        stat('Vulnerable', s.online ? c.affected : '–', s.online ? `${count(s.findings.filter(f => f.confirmed).length, 'known issue')}${c.exploited ? `, ${c.exploited} exploited now` : ''}${c.review ? `, ${c.review} to review` : ''}` : 'not checked', s.online && c.affected ? 'critical' : null, 'vulnerabilities'),
         stat('Not checked', c.unchecked, !s.online ? 'online checks were off' : c.unchecked ? 'reason shown on each package' : 'every package was checked', c.unchecked ? 'medium' : null, 'packages'),
         stat('Updates available', s.online ? c.outdated : '–', s.online ? `${s.components.filter(x => x.direct && ['major', 'minor', 'patch'].includes(x.update_kind)).length} for direct packages` : 'not checked', null, 'updates'),
         stat('Licence unknown', c.no_licence, !s.online ? 'more are found with online checks' : c.no_licence ? 'no licence was stated' : 'every package states one', null, 'licences')),
-      panel('Fix first', s.online ? fix.length : null, fix.length ? h('div', {class: 'scroll'}, h('table', null, h('thead', null, h('tr', null, ['Worst', 'Package', 'Version', 'Use', 'Attack', 'Issues', 'What to do'].map(t => h('th', {scope: 'col'}, h('span', null, t))))),
+      panel('Fix first', s.online ? fix.length : null, fix.length ? h('div', {class: 'scroll'}, h('table', null, h('thead', null, h('tr', null, ['Worst', 'Package', 'Version', 'Use', 'Exploited', 'Issues', 'What to do'].map(t => h('th', {scope: 'col'}, h('span', null, t))))),
           h('tbody', null, fix.slice(0, 8).map(x => h('tr', null, h('td', null, severity(first.get(x.id).severity)), h('td', {class: 'pkg'}, packageLink(x)), h('td', {class: 'ver'}, x.version), h('td', {class: 'one'}, useText(x)), h('td', {class: 'one'}, attack(first.get(x.id))), h('td', null, (s.found.get(x.id) || []).filter(f => f.confirmed).length),
             h('td', {class: 'wide'}, x.fix ? ['Update to ', h('b', {class: 'mono'}, x.fix), x.unfixed ? `, ${x.unfixed} would remain` : '', x.fix_issues ? h('small', null, 'That version has known issues too') : null] : 'No fixed version yet')))))) :
           h('p', {class: 'empty'}, !s.online ? 'Turn on online checks to see which packages have known vulnerabilities.' : c.unchecked ? `No known vulnerabilities in the ${count(c.clear, 'package')} that could be checked.` : 'No known vulnerabilities were found.'),
@@ -323,13 +323,13 @@ const PAGES = {
 
   vulnerabilities() {
     const s = S.scan, c = s.counts, rows = s.findings.map(f => ({...f, component: s.byId.get(f.component_id)}));
-    return [heading('Vulnerabilities', 'Known issues from the public OSV database for the exact versions in this project. Records of the same issue under several names are shown once. "Attack" shows what is being attacked now, or the chance of it in the next 30 days.'), offNotice(),
+    return [heading('Vulnerabilities', 'Known issues from the public OSV database for the exact versions in this project. Records of the same issue under several names are shown once. "Exploited" shows what attackers are using now, or the chance of it in the next 30 days.'), offNotice(),
       h('div', {class: 'stats'}, ORDER.severity.map(k => stat(SEVERITY[k], s.online ? c[k] : '–', s.online ? 'confirmed for this version' : 'not checked', s.online && c[k] ? k : null))),
       s.online && c.unchecked > 0 && h('div', {class: 'notice'}, h('p', null, h('b', null, `${count(c.unchecked, 'package')} could not be checked. `), [...new Set(s.components.filter(x => x.status === 'unchecked').map(x => x.reason))].join(', '), '.')),
       table({key: 'vulns', title: 'Issues', rows, sort: 'attack', empty: s.online ? 'No known vulnerabilities in the packages that were checked.' : 'Nothing has been checked yet.',
         search: r => `${r.component.name} ${r.advisory} ${r.aliases.join(' ')} ${r.summary}`,
         filters: [{id: 'sev', label: 'Severity', options: [['', 'Any severity'], ...Object.entries(SEVERITY)], test: (r, v) => r.severity === v}, filterOf.place(), filterOf.ecosystem(), filterOf.direct(),
-          {id: 'attack', label: 'Attack', options: [['', 'Any chance of attack'], ['now', 'Attacked now'], ['likely', '10% or more']], test: (r, v) => v === 'now' ? !!(r.exploited || r.malicious) : !!(r.exploited || r.malicious) || r.epss >= 0.1},
+          {id: 'attack', label: 'Exploited', options: [['', 'Any chance'], ['now', 'Exploited now'], ['likely', '10% or more']], test: (r, v) => v === 'now' ? !!(r.exploited || r.malicious) : !!(r.exploited || r.malicious) || r.epss >= 0.1},
           {id: 'fix', label: 'Fix', options: [['', 'With or without a fix'], ['1', 'Has a fix'], ['0', 'No fix yet']], test: (r, v) => !!r.fixed === (v === '1')}],
         columns: issueColumns()})];
   },
@@ -407,7 +407,7 @@ const PAGES = {
 
   support() {
     const s = S.scan, rows = s.components.filter(c => c.support), named = s.components.length - rows.length;
-    return [heading('Support dates', 'Until when the makers fix problems in the version you use. After that, new security holes stay open.'), offNotice(),
+    return [heading('End-of-Life', 'When the makers stop fixing problems in the version you use. After that, new security holes stay open.'), offNotice(),
       s.online && h('div', {class: 'notice'}, h('p', null, h('b', null, 'Only well-known products publish these dates. '), `${count(named, 'package')} ${named === 1 ? 'has' : 'have'} no known date. That does not mean they are supported.`)),
       table({key: 'support', title: 'Support', rows, sort: 'until', empty: s.online ? 'None of the packages has a published date.' : 'Nothing has been checked yet.', search: c => `${c.name} ${c.support_name}`,
         filters: [{id: 'state', label: 'Support', options: [['', 'Any support'], ...Object.entries(SUPPORT).map(([k, v]) => [k, v[1]])], test: (c, v) => c.support === v}, filterOf.place(), filterOf.ecosystem()],
@@ -586,7 +586,7 @@ function showPackage(id, how, tab) {
       fact('Latest version', c.latest ? c.update_kind === 'current' ? `${c.latest} (up to date)` : c.latest : h('span', {class: 'muted'}, `Not checked: ${c.latest_reason.toLowerCase()}`)),
       c.support && fact('Fixes until', [supportTag(c), h('div', {class: 'muted'}, `${c.support_name}: ${until(c)}`)]), fact('Deprecated', c.deprecated && h('span', {class: 'error'}, c.deprecated)), fact('Use', useText(c)), fact('Licence', c.licence ? [`${c.licence} (${LICENCE[c.licence_kind].toLowerCase()})`, c.licence_rule && h('div', {class: 'error'}, 'Not allowed by your rules')] : ['Unknown', c.licence_rule && h('div', {class: 'error'}, 'Not allowed by your rules')]),
       fact('Type', ECOSYSTEM[c.ecosystem]), fact('Comes from', {registry: 'Public registry', private: 'Private source', git: 'Git', url: 'Web address', path: 'Local file', sdk: 'Part of the SDK'}[c.origin]), fact('Asked for as', c.specs && h('span', {class: 'mono'}, c.specs)),
-      fact('Confidence', CONFIDENCE[c.confidence]))], found.length > 0 && ['issues', 'Known issues', [h('p', {class: 'muted'}, '"Attack" shows what is being attacked now, or the chance of it in the next 30 days.'),
+      fact('Confidence', CONFIDENCE[c.confidence]))], found.length > 0 && ['issues', 'Known issues', [h('p', {class: 'muted'}, '"Exploited" shows what attackers are using now, or the chance of it in the next 30 days.'),
       table({key: 'issues', title: 'Known issues', rows: found, sort: 'attack', empty: '', columns: issueColumns(true)})], found.length], ['why', 'Why it is here', h('div', {class: 'sheet'}, why)], ['files', 'Found in', h('ul', {class: 'list'}, c.sources.map(x => h('li', {class: 'mono'}, x.line ? `${x.file}, line ${x.line}` : x.file)))]].filter(Boolean), found.length && (tab ? tab === 'issues' : S.page === 'vulnerabilities') ? 'issues' : tab && tab !== 'issues' ? tab : 'summary');
   openDetails({kind: 'package', id}, how, c.name, detailsHead(c.name, version(c), c.test_in?.length > 0 && [test && h('span', null, `Last test, ${test.to}: `, testLink(test)), button('Test an update', () => askTest(c), todo ? 'main' : '', 'check')], stepsOf(id, details.now)),
     c.summary && h('p', null, c.summary), todo && h('div', {class: 'advice'}, h('b', null, 'What to do'), h('p', null, todo)),
@@ -733,7 +733,7 @@ async function scanNow(_, project = S.project) { await api(`projects/${project}/
 const current = () => S.state.projects.find(p => p.id === S.project);
 const MENU = [['Project', [['overview', 'Overview', 'home'], ['packages', 'Packages', 'box'], ['tree', 'Dependency tree', 'tree']]],
   ['Security', [['vulnerabilities', 'Vulnerabilities', 'shield'], ['licences', 'Licences', 'paper']]],
-  ['Maintenance', [['updates', 'Updates', 'up'], ['support', 'Support dates', 'date'], ['tests', 'Update tests', 'check']]],
+  ['Maintenance', [['updates', 'Updates', 'up'], ['support', 'End-of-Life', 'date'], ['tests', 'Update tests', 'check']]],
   ['Reports', [['history', 'Scan history', 'clock'], ['export', 'Export', 'down']]]];
 const NAV = MENU.flatMap(([, pages]) => pages);
 const smallMenu = () => document.documentElement.hasAttribute('data-small-menu');

@@ -60,8 +60,8 @@ def chance(epss: Optional[float]) -> str:
 
 
 def _urgent(f: dict[str, Any]) -> str:
-    parts = ["Malicious package" if f["malicious"] else "", f"Attacked now (listed {f['exploited']})" if f["exploited"] else "",
-             f"{chance(f['epss'])} chance of attack in 30 days" if f["epss"] is not None else ""]
+    parts = ["Malicious package" if f["malicious"] else "", f"Exploited now (listed {f['exploited']})" if f["exploited"] else "",
+             f"{chance(f['epss'])} chance of being exploited in 30 days" if f["epss"] is not None else ""]
     return ". ".join(p for p in parts if p)
 
 
@@ -85,7 +85,7 @@ def write(project: str, scan: dict[str, Any]) -> bytes:
 
     denied = [c for c in components if c.get("licence_rule")]
     totals = [("Packages", counts["components"], f"{counts['direct']} direct"), ("Vulnerable", counts["affected"] if online else "–", "packages" if online else "not checked"),
-              ("Attacked now", counts.get("exploited", 0) if any(f["exploited"] is not None for f in scan["findings"]) else "–", "known issues"),
+              ("Exploited now", counts.get("exploited", 0) if any(f["exploited"] is not None for f in scan["findings"]) else "–", "known issues"),
               ("Updates", counts["outdated"] if online else "–", "available" if online else "not checked"), ("Licence unknown", counts["no_licence"], "packages")]
     parts.append(Html('<div class="totals">' + "".join(f"<div>{_h(t)}<b>{_h(n)}</b><span class=muted>{_h(s)}</span></div>" for t, n, s in totals) + "</div>"))
 
@@ -121,7 +121,7 @@ def write(project: str, scan: dict[str, Any]) -> bytes:
         for c in components)))
     parts.append(Html("</details><h2>Read from</h2>"))
     parts.append(_table(("File", "Type"), ((i["file"], i["kind"]) for i in scan["inputs"])))
-    parts.append(Html('<p class="muted">Vulnerabilities come from OSV, attacked issues from CISA, chances of attack from FIRST (EPSS), and end dates from endoflife.date. '
+    parts.append(Html('<p class="muted">Vulnerabilities come from OSV, exploited issues from CISA, chances of being exploited from FIRST (EPSS), and end dates from endoflife.date. '
                       "Licences are grouped as a general guide, not legal advice.</p>"))
     style = base64.b64encode(hashlib.sha256(STYLE.encode()).digest()).decode()
     page = (f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{POLICY.format(style)}">'

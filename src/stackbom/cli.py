@@ -254,9 +254,9 @@ def _online(result: Result, facts: dict[Key, Facts]) -> None:
         print(f"  {_clean(key[1])} {_clean(key[2])}: {len(confirmed)} known, worst {min((f.severity for f in confirmed), key=SEVERITIES.index)}; {_clean(advice)}")
         attacked = [f for f in confirmed if f.exploited]
         if attacked:
-            print(f"    ATTACKED NOW: {_clean(', '.join(f.advisory for f in attacked))}")
+            print(f"    EXPLOITED NOW: {_clean(', '.join(f.advisory for f in attacked))}")
         elif any(f.epss is not None for f in confirmed):
-            print(f"    Chance of attack in the next 30 days: {chance(max(f.epss or 0 for f in confirmed))}")
+            print(f"    Chance of being exploited in the next 30 days: {chance(max(f.epss or 0 for f in confirmed))}")
     review = sum(fact.status == "review" for fact in facts.values())
     if review:
         print(f"To review: {review} (reported, but the affected versions could not be confirmed)")
