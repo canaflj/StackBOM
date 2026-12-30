@@ -12,38 +12,70 @@ project when you choose to install or undo an update.
 
 ## What it supports
 
-StackBOM has no fixed list of libraries. It lists every package that your project files name, from these sources:
+StackBOM has no fixed list of libraries. It lists every package that your project files name. The frameworks below are examples.
 
-| Source | Examples |
-|---|---|
-| Python (PyPI) | Django, Flask, FastAPI, Requests, SQLAlchemy, NumPy, Pandas, PyTorch |
-| JavaScript (npm) | React, SolidJS, TypeScript, Next.js, Vue, Angular, Svelte, Express, NestJS, Axios, Webpack |
-| Flutter and Dart (pub.dev) | Flutter, Riverpod, Bloc, Dio |
-| Android, Java and Kotlin in Gradle projects (Google and Maven Central) | AndroidX, Jetpack Compose, Kotlin, Retrofit, OkHttp, Room, Spring Boot |
-| Java and Kotlin in Maven projects (Maven Central) | Spring Boot, Hibernate, Jackson, Log4j, JUnit |
-| .NET (NuGet) | ASP.NET Core and WPF packages, Entity Framework Core, Newtonsoft.Json, Serilog, xUnit |
-| Go | Gin, Echo, gRPC, Cobra, GORM |
-| Rust (crates.io) | Tokio, Serde, Actix Web, Axum |
-| PHP (Packagist) | Laravel, Symfony, Guzzle, Monolog, PHPUnit |
-| Ruby (RubyGems) | Rails, Sinatra, Nokogiri, Puma, RSpec |
-| Elixir (Hex) | Phoenix, Ecto, Plug, Jason |
-| Swift packages, also in Xcode projects | Alamofire, SwiftNIO, Vapor |
-| C and C++: Conan, vcpkg, and what CMake downloads | OpenSSL, zlib, Boost, fmt, GoogleTest |
-| Godot and Blender | The version of the program, Godot add-ons, Python packages in Blender add-ons |
-| Databases, by an export in the project (`.sql`) | MySQL, MariaDB, PostgreSQL |
-| Images in Docker and Compose files | `python`, `node`, `nginx`, `postgres` |
+### Languages and frameworks
 
-Online checks can find known vulnerabilities, newer versions and licences, with these exceptions:
+| Platform | Frameworks and libraries, for example | Found from |
+|---|---|---|
+| **Python** | Django, Flask, FastAPI, SQLAlchemy, NumPy, Pandas, PyTorch | pip, uv, Poetry and Pipenv files, or a virtual environment |
+| **JavaScript and TypeScript** | React, SolidJS, Next.js, Vue, Angular, Svelte, Express, NestJS, Electron, React Native | npm, Yarn and pnpm files |
+| **JavaScript without a package file** | jQuery, Bootstrap, Chart.js | Files copied into the project, and web pages that load them from a CDN |
+| **Flutter and Dart** | Flutter, Riverpod, Bloc, Dio | `pubspec.lock`, `pubspec.yaml` |
+| **Android** (Android Studio) | AndroidX, Jetpack Compose, Retrofit, OkHttp, Room | Gradle files |
+| **Java and Kotlin** | Spring Boot, Hibernate, Jackson, Log4j, Ktor, JUnit | Gradle files or `pom.xml` (Maven) |
+| **.NET**: C#, Visual Basic, F# | Packages in ASP.NET Core, Blazor, WPF, Windows Forms and MAUI projects, such as Entity Framework Core and Serilog | Project files and NuGet files |
+| **PHP** | Laravel, Symfony, Guzzle, Monolog, PHPUnit | Composer files |
+| **Ruby** | Rails, Sinatra, Nokogiri, Puma, RSpec | Bundler files, `*.gemspec` |
+| **Go** | Gin, Echo, gRPC, Cobra, GORM | `go.mod` |
+| **Rust** | Tokio, Serde, Actix Web, Axum, Tauri | Cargo files |
+| **Elixir** | Phoenix, Ecto, Plug, Jason | `mix.lock`, `mix.exs` |
+| **Swift**: iOS, macOS and server | Alamofire, SwiftNIO, Vapor | Swift Package Manager files, also inside Xcode projects |
+| **C and C++** | OpenSSL, zlib, Boost, fmt, GoogleTest | Conan and vcpkg files, and what CMake downloads |
 
-| Type | What is checked |
-|---|---|
-| Swift | Vulnerabilities and newer versions, not the licence |
-| C and C++ | Newer versions of Conan packages only. The vulnerability database has no list of C and C++ packages |
-| Godot, Blender, databases and images | The End-of-Life date only |
-| Godot add-ons | Nothing |
+### Programs, databases and containers
 
-StackBOM can
-[test an update](#testing-an-update) of Python, npm, Flutter/Dart and Gradle packages, but not yet of the other types.
+| Platform | What is listed | Found from |
+|---|---|---|
+| **Godot** | The Godot version, and add-ons | `project.godot`, `addons/*/plugin.cfg` |
+| **Blender** | The Blender version, and Python packages inside add-ons | `.blend` files that are not compressed, `blender_manifest.toml` |
+| **MySQL, MariaDB, PostgreSQL** | The version of the database server | An export in the project (`.sql`), or a Docker image |
+| **Docker** | Images, such as `python`, `node`, `nginx` and `postgres` | `Dockerfile`, Compose files |
+
+### What is checked for each
+
+The first four need online checks to be on.
+
+| Platform | Known vulnerabilities | Newer versions | Licences | End-of-Life date | Test and install updates |
+|---|---|---|---|---|---|
+| Python | Yes | Yes | Yes | Well-known ones | Yes |
+| JavaScript and TypeScript | Yes | Yes | Yes | Well-known ones | Yes |
+| JavaScript without a package file | Well-known ones | Well-known ones | Well-known ones | Well-known ones | No |
+| Flutter and Dart | Yes | Yes | Yes | No | Yes |
+| Android, Java and Kotlin with Gradle | Yes, except build plugins | Yes | Yes | Well-known ones | Yes |
+| Java and Kotlin with Maven | Yes | Yes | Yes | Well-known ones | No |
+| .NET, PHP, Ruby, Go, Rust, Elixir | Yes | Yes | Yes | Well-known ones | No |
+| Swift | Yes | Yes | No | Well-known ones | No |
+| C and C++ | No | Conan only | No | No | No |
+| Godot, Blender, databases | No | No | No | Yes | No |
+| Godot add-ons | No | No | No | No | No |
+| Docker images | No | No | No | Well-known ones | No |
+
+Some projects of a supported type cannot be updated by StackBOM. It then says why. See [Testing an update](#testing-an-update).
+
+### Not supported yet
+
+StackBOM shows a warning when it finds the package files of one of these, or more than a few code files, so the list is not mistaken for a complete one:
+
+- **iOS:** CocoaPods and Carthage
+- **Languages:** Scala (sbt), Clojure, Haskell, Erlang, Perl, Lua, R, Visual Basic 6, Pascal and Delphi
+- **Package tools:** Conda, PDM and `pylock.toml` (Python), the lockfile of Bun (JavaScript), Paket (.NET), Ivy (Java), Bazel
+
+Unity and Unreal Engine packages are not supported either, and have no warning of their own yet.
+
+### Where StackBOM itself runs
+
+Windows, macOS and Linux, with Python 3.11 or later. See [Limitations](#limitations) for what it was tested on.
 
 ## Install
 
@@ -281,8 +313,7 @@ worked out from build code, the program that a file was made with, or an image t
 
 ## Limitations
 
-**Not supported yet:** iOS packages from CocoaPods and Carthage, Scala (sbt), Haskell, Perl, R and others. If StackBOM
-finds one of these, or much code in a language it does not support, it shows a warning, so the list is not mistaken for a complete one.
+What is not supported at all is listed under [Not supported yet](#not-supported-yet).
 
 **Tested on:** Windows 10, and Debian Linux except for npm, Yarn and pnpm updates. It is made for macOS too, but has not been tested there yet.
 
@@ -300,7 +331,7 @@ finds one of these, or much code in a language it does not support, it shows a w
   submodules, are named in a warning without a version.
 - **Databases** are only found by a Docker image or an export in the project. An export says which version it came from, and your
   server can be newer by now.
-- **Blender** files that are saved compressed do not show their version. Godot 3 projects do not state one.
+- **Blender** files that are saved compressed are not listed, because their version cannot be read. Godot 3 projects do not state one.
 - **.NET, Maven, Go, Rust, PHP, Ruby, Elixir, Swift, C and C++** updates cannot be tested or installed by StackBOM yet.
 - **Gradle plugins** are listed, but cannot be checked for vulnerabilities.
 - **Docker images** are listed, but not opened or checked for vulnerabilities.
