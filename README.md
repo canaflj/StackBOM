@@ -8,8 +8,22 @@ project when you choose to install or undo an update.
 
 ![The dashboard, showing one project's packages, vulnerabilities and what to fix first](docs/dashboard.png)
 
-**Early version.** It covers Python, npm, Flutter/Dart, Android and other Gradle projects, and the
-images named in Docker files. How it works and what comes next is in [docs/PLAN.md](docs/PLAN.md).
+**Early version.** See [what it supports](#what-it-supports) and its [limitations](#limitations). How it works and what comes next is in [docs/PLAN.md](docs/PLAN.md).
+
+## What it supports
+
+StackBOM has no fixed list of libraries. It lists every package that your project files name, from these sources:
+
+| Source | Examples |
+|---|---|
+| Python (PyPI) | Django, Flask, FastAPI, Requests, SQLAlchemy, NumPy, Pandas, PyTorch |
+| JavaScript (npm) | React, Next.js, Vue, Angular, Svelte, Express, NestJS, Axios, Webpack |
+| Flutter and Dart (pub.dev) | Flutter, Riverpod, Bloc, Dio |
+| Android, Java and Kotlin in Gradle projects (Google and Maven Central) | AndroidX, Jetpack Compose, Kotlin, Retrofit, OkHttp, Room, Spring Boot |
+| Images in Docker and Compose files | `python`, `node`, `nginx`, `postgres` |
+
+For all of these except images, online checks can find known vulnerabilities, newer versions and licences, and StackBOM can
+[test an update](#testing-an-update).
 
 ## Install
 
@@ -158,7 +172,7 @@ uploaded, and online checks are off unless you turn them on.
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: OWNER/stackbom@VERSION      # the address of this repository, and a release
+- uses: canaflj/StackBOM@VERSION      # VERSION: a release of this repository
   with:
     online: "true"
     fail-on: high
@@ -221,26 +235,33 @@ The result is also shown on the workflow's summary page. It needs Python 3.11 or
 | JavaScript libraries copied into the project, such as `vendor/jquery.min.js` | If the file or its name states it | No |
 | Web pages that load libraries from a CDN | If the address states it | No |
 
-Install scripts (`.sh`, `.ps1`, `.bat`, `Dockerfile`) that install packages by name are reported as
-warnings. What they install is not listed.
-
-**Gradle:** build files are programs, and StackBOM does not run them. Without a `gradle.lockfile` the
-packages that your packages bring in are missing, and a warning says so. Turning on Gradle's
-[dependency locking](https://docs.gradle.org/current/userguide/dependency_locking.html) creates that
-file. Packages whose version is set by a platform (BOM) are listed without a version. Gradle plugins
-are listed, but cannot be checked for vulnerabilities.
-
-**Docker:** images are listed, but not opened or checked for vulnerabilities. iOS packages (CocoaPods) are not read yet.
-
-Copied libraries are recognised by file name or first comment. Only well-known public ones are
-checked online. Any other file in a `vendor` folder is listed as a local file and never sent.
-
-Files it finds but cannot read are listed as warnings, so a short list is never mistaken
-for a complete one.
-
 **Confidence:** *high* = exact version from a lockfile or installed package; *medium* = exact
 version stated in a project file; *low* = a version range, a value
 worked out from build code, or an image tag that can change; *unknown* = no version.
+
+## Limitations
+
+**Not supported yet:** .NET (NuGet), Maven projects (`pom.xml`), Go, Rust, PHP, Ruby and iOS packages (CocoaPods).
+
+**Tested on:** Windows 10, and Debian Linux except for npm, Yarn and pnpm updates. It is made for macOS too, but has not been tested there yet.
+
+- **No lockfile:** some versions are unknown, and packages that your packages bring in can be missing. A package without an
+  exact version cannot be checked for vulnerabilities.
+- **Gradle:** build files are programs, and StackBOM does not run them to scan. Without a `gradle.lockfile`, only the packages they name are
+  found, and a warning says so. Turning on Gradle's
+  [dependency locking](https://docs.gradle.org/current/userguide/dependency_locking.html) creates that file.
+- **Versions set by a platform (BOM)**, common with Jetpack Compose and Spring Boot, are unknown.
+- **Gradle plugins** are listed, but cannot be checked for vulnerabilities.
+- **Docker images** are listed, but not opened or checked for vulnerabilities.
+- **Private packages** are listed, but not checked online. StackBOM only knows that a package is private if the project's own files
+  show it, so exclude others by name in Settings. See [Privacy](#privacy).
+- **JavaScript libraries copied into the project** are recognised by file name or first comment. Only well-known public ones, such as
+  jQuery, Bootstrap and Chart.js, are checked online. Any other file in a `vendor` folder is listed as a local file and never sent.
+- **Install scripts** (`.sh`, `.ps1`, `.bat`, `Dockerfile`) that install packages by name are reported as warnings. What they install is not listed.
+- **Support dates** exist only for well-known products.
+- **Built-in modules**, such as `os` in Python or `fs` in Node.js, are part of the language and are not listed.
+
+Files it finds but cannot read are listed as warnings, so a short list is never mistaken for a complete one.
 
 ## Contributing
 
@@ -251,4 +272,3 @@ type, and [SECURITY.md](SECURITY.md) for security problems. Changes are listed i
 ## Licence
 
 [Apache-2.0](LICENSE)
-# StackBOM

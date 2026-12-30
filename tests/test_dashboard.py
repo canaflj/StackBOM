@@ -196,6 +196,22 @@ def test_an_update_test_runs_and_is_kept(store, project):
     assert store.trials(number) == []
 
 
+def test_the_steps_of_the_work_are_kept(store, project):
+    def test(store, number, update, progress, cancel, run):
+        progress("Reading", 0, 0)
+        for done in (0, 1, 2):
+            progress("Downloading", done, 2)
+        raise ValueError("The file is broken.")
+    client, number, _ = client_with(store, project, test)
+    scan = client.get("/api/state").json()["jobs"][str(number)]
+    assert [s["text"] for s in scan["steps"]] == ["Reading project files", "Saving"] and scan["started"] <= scan["ended"]
+    client.post(f"/api/projects/{number}/tests", json=WANTED)
+    job = wait(client, number)
+    assert job["state"] == "failed" and job["error"] == "The file is broken."
+    assert [s["text"] for s in job["steps"]] == ["Reading", "Downloading"]
+    assert job["started"] <= job["steps"][0]["at"] <= job["steps"][1]["at"] <= job["ended"]
+
+
 def test_an_update_test_can_be_stopped(store, project):
     def test(store, number, update, progress, cancel, run):
         assert cancel.wait(5)

@@ -58,7 +58,7 @@ const SUPPORT = {ended: ['critical', 'No more fixes'], soon: ['medium', 'Ends so
 const LICENCE = {unknown: 'Unknown', 'strong copyleft': 'Strong copyleft', other: 'Other', 'weak copyleft': 'Weak copyleft', permissive: 'Permissive'};
 const ORDER = {severity: Object.keys(SEVERITY), status: Object.keys(STATUS), update: ['major', 'minor', 'patch', 'current'], licence: Object.keys(LICENCE)};
 
-const S = {state: null, scan: null, scans: [], tests: [], updates: [], changes: null, compared: null, query: '', found: null, wanted: null, page: 'projects', project: null, detail: null, hash: null, ui: {}, open: new Set()};
+const S = {state: null, scan: null, scans: [], tests: [], updates: [], changes: null, compared: null, query: '', found: null, wanted: null, page: 'projects', project: null, detail: null, hash: null, watch: null, wantedTest: null, ui: {}, open: new Set()};
 
 // -- talking to the server ----------------------------------------------------
 
@@ -623,7 +623,7 @@ function askTest(c, last) {
     h('ul', {class: 'points'}, h('li', null, 'Your project is not changed.'),
       h('li', null, 'Copies are made in a temporary folder and deleted afterwards. Files that may hold passwords, such as .env, are not copied.'),
       h('li', null, `It contacts ${sites}, and sends the names and versions of your public packages.${c.ecosystem === 'dart' ? ' New versions are kept in the cache that Flutter uses for all your projects. Its tests can only run on this computer, because there is no official Docker image with Flutter.' : gradle ? ' A build uses your own Gradle, Java and Android SDK, and keeps what it downloads in Gradle\'s own folder, as always. It can also contact the other sources in your build files. It cannot run in Docker, because there is no official image with the Android tools.' : (c.ecosystem === 'npm' ? ' If your project uses Yarn or pnpm, that program is fetched from there too.' : '') + ' With Docker, it can also download an image from Docker Hub.'}`))],
-    'Start test', async () => { if (run === 'here' && !trusted.checked) throw new Error('Tick the box first, to confirm that you trust this project.'); await api(`projects/${S.project}/tests`, 'POST', {ecosystem: c.ecosystem, name: c.name, current: c.version, target: to.value, place, run}); closeDetails(); await refresh(); }));
+    'Start test', async () => { if (run === 'here' && !trusted.checked) throw new Error('Tick the box first, to confirm that you trust this project.'); await api(`projects/${S.project}/tests`, 'POST', {ecosystem: c.ecosystem, name: c.name, current: c.version, target: to.value, place, run}); closeDetails(); return follow('test', S.project); }));
 }
 function showTest(t, how) {
   const [tone, title, text] = resultOf(t), c = S.scan?.components.find(x => x.ecosystem === t.ecosystem && x.name === t.name && x.version === t.from), older = x => x.from && x.from.localeCompare(x.to, undefined, {numeric: true}) > 0;
@@ -672,13 +672,13 @@ function askInstall(t, g) {
       h('li', null, 'You can undo it later, on the Update tests page.'),
       isGradle(t) ? h('li', null, 'Only the version in your build files changes. Gradle fetches the package when you build your app again, or select Sync Now in Android Studio.') : t.ecosystem === 'dart' ? h('li', null, 'It runs pub, the package tool of Flutter and Dart. Build your app again afterwards.') : t.ecosystem === 'npm' ? h('li', null, `${g.tool} can run the installation scripts of packages and of your project on this computer, as it always does. Only do this for projects you trust.`) : g.tool !== 'pip' ? h('li', null, `It runs ${g.tool} for the lockfile and pip for the packages, on this computer. Only do this for projects you trust.`) : h('li', null, 'It runs pip from the project\'s own virtual environment on this computer. Only do this for projects you trust.'),
       t.ran === 'docker' && h('li', null, 'You tested it in Docker, on Linux. Check your app after installing it on this computer.'))],
-    'Install', async () => { await api(`projects/${S.project}/tests/${t.id}/install`, 'POST', {seen: g.id}); closeDetails(); await refresh(); }));
+    'Install', async () => { await api(`projects/${S.project}/tests/${t.id}/install`, 'POST', {seen: g.id}); closeDetails(); return follow('update', S.project); }));
 }
 function askUndo(u) {
   ask(formOf(`Undo the update of ${u.name}?`, [h('p', null, 'These go back to the versions from before the update:'),
     h('ul', {class: 'points'}, [{name: u.name, from: u.from, to: u.to}, ...u.changes].map(c => h('li', null, h('b', null, c.name), ' ', h('span', {class: 'mono'}, c.from ? `${c.to} → ${c.from}` : `${c.to} → removed`)))),
     u.edits.length > 0 && h('p', null, `The version in ${[...new Set(u.edits.map(e => e.file))].join(', ')} goes back too.`), h('p', {class: 'muted'}, isGradle(u) ? 'Build your app again afterwards.' : 'Close your app first, if it is running.')],
-    'Undo', async () => { await api(`projects/${S.project}/updates/${u.id}/undo`, 'POST'); closeDetails(); await refresh(); }));
+    'Undo', async () => { await api(`projects/${S.project}/updates/${u.id}/undo`, 'POST'); closeDetails(); return follow('update', S.project); }));
 }
 const UPDATE = {installed: ['clear', 'Installed'], undone: ['unknown', 'Undone'], stuck: ['critical', 'Not finished'], preparing: ['medium', 'Busy'], running: ['medium', 'Busy'], undoing: ['medium', 'Busy']};
 function updatesPanel() {
@@ -692,17 +692,18 @@ function updatesPanel() {
 // -- windows ------------------------------------------------------------------------
 
 function ask(content) {
-  const box = $('dialog'); box.replaceChildren(content); if (!box.open) box.showModal();
+  const box = $('dialog'); S.watch = null; box.replaceChildren(content); if (!box.open) box.showModal();
 }
 const closeDialog = () => $('dialog').close();
+$('dialog').addEventListener('close', () => { if (!$('dialog').open) S.watch = null; });
 const formOf = (title, body, confirm, action, kind = 'main') => {
   const error = h('p', {class: 'error', role: 'alert'}, ''), go = h('button', {class: `btn ${kind}`}, confirm);
-  return h('form', {onsubmit: async e => { e.preventDefault(); go.disabled = true; error.textContent = ''; try { await action(); closeDialog(); } catch (x) { error.textContent = x.message; } go.disabled = false; }},
+  return h('form', {onsubmit: async e => { e.preventDefault(); go.disabled = true; error.textContent = ''; try { if (await action() !== 'stay') closeDialog(); } catch (x) { error.textContent = x.message; } go.disabled = false; }},
     h('h1', null, title), body, error, h('div', {class: 'row end'}, h('button', {type: 'button', class: 'btn', onclick: closeDialog}, 'Cancel'), go));
 };
 function askOnline() {
   ask(formOf(newSites().length ? 'Turn on the new checks?' : 'Turn on online checks?', [h('p', null, 'During a scan, StackBOM will contact these sites. It sends only the names and versions of public packages, and numbers of known issues: never file paths, project names, code or private packages.'), h('div', {class: 'scroll'}, sitesTable())],
-    S.project ? 'Turn on and scan' : 'Turn on', async () => { await api('settings', 'PUT', {online: true}); if (S.project) await scanNow(); else { await refresh(); toast('Online checks are on. They run with the next scan.'); } }));
+    S.project ? 'Turn on and scan' : 'Turn on', async () => { await api('settings', 'PUT', {online: true}); if (S.project) return scanNow(); else { await refresh(); toast('Online checks are on. They run with the next scan.'); } }));
 }
 function addProject() {
   const folder = h('input', {id: 'folder', required: true, autocomplete: 'off', placeholder: 'Full path of the project folder', oninput: () => { latest++; }}), list = h('div', {class: 'folders'});
@@ -718,14 +719,14 @@ function addProject() {
     } catch (error) { toast(error.message); }
   };
   ask(formOf('Add a project', [h('label', null, 'Project folder', folder), list, h('p', {class: 'muted'}, 'StackBOM only reads the folder. It never runs or changes anything in it.')], 'Add and scan', async () => {
-    const r = await api('projects', 'POST', {folder: folder.value}); await refresh(); location.hash = `#/p/${r.id}/overview`; }));
+    const r = await api('projects', 'POST', {folder: folder.value}); return follow('scan', r.id, () => { location.hash = `#/p/${r.id}/overview`; }); }));
   const last = S.state.projects.at(-1)?.folder, start = last ? last.replace(/[\\/][^\\/]+[\\/]?$/, '') : '';
   show(/^[A-Za-z]:$/.test(start) ? start + '\\' : start);
 }
 function removeProject(p) {
   ask(formOf(`Remove ${p.name}?`, h('p', null, 'This deletes its saved scans from StackBOM. The project folder itself is not touched. Updates that StackBOM installed there stay, and can no longer be undone.'), 'Remove', async () => { await api(`projects/${p.id}`, 'DELETE'); await refresh(); toast(`${p.name} was removed.`); }, 'danger'));
 }
-async function scanNow(_, project = S.project) { await api(`projects/${project}/scan`, 'POST'); await refresh(); }
+async function scanNow(_, project = S.project) { await api(`projects/${project}/scan`, 'POST'); return follow('scan', project); }
 
 // -- frame ----------------------------------------------------------------------------
 
@@ -758,24 +759,98 @@ function drawFold() {
   fill($('fold'), icon('menu')); $('fold').title = text; $('fold').setAttribute('aria-label', text);
 }
 const dismissed = new Set();
-function drawProgress() {
-  const strips = Object.entries(S.state.jobs).filter(([, j]) => j.state === 'running' || (j.state === 'failed' && !dismissed.has(j.error))).map(([id, j]) => {
-    const name = S.state.projects.find(p => p.id === +id)?.name || 'Project';
-    return j.state === 'running' ? h('div', {class: 'strip'}, h('span', null, `${name}: ${j.stage}${j.total ? ` (${j.done} of ${j.total})` : ''}…`), h('progress', j.total ? {max: j.total, value: j.done} : {}))
-      : h('div', {class: 'strip bad'}, h('span', null, `${name}: ${j.error}`), button('Dismiss', () => { dismissed.add(j.error); drawProgress(); }));
-  });
-  for (const [id, t] of Object.entries(S.state.tests || {})) {
-    const what = `${S.state.projects.find(p => p.id === +id)?.name || 'Project'}: ${t.name} ${t.target}`;
-    if (t.state === 'running') strips.push(h('div', {class: 'strip'}, h('span', null, `Testing ${what}. ${t.stage}${t.total ? ` (${t.done} of ${t.total})` : ''}…`), h('progress', t.total ? {max: t.total, value: t.done} : {}), button('Stop', () => api(`projects/${id}/tests/running`, 'DELETE'))));
-    else if (t.state === 'failed' && !dismissed.has(t.error)) strips.push(h('div', {class: 'strip bad'}, h('span', null, `${what}: ${t.error}`), button('Dismiss', () => { dismissed.add(t.error); drawProgress(); })));
-  }
-  for (const [id, u] of Object.entries(S.state.updates)) {
-    const name = S.state.projects.find(p => p.id === +id)?.name || 'Project';
-    if (u.state === 'running') strips.push(h('div', {class: 'strip'}, h('span', null, `${name}: ${u.stage}${u.total ? ` (${u.done} of ${u.total})` : ''}…`), h('progress', u.total ? {max: u.total, value: u.done} : {}), u.action === 'install' && button('Stop', () => api(`projects/${id}/updates/running`, 'DELETE'))));
-    else if (u.state === 'failed' && !dismissed.has(u.error)) strips.push(h('div', {class: 'strip bad'}, h('span', null, `${name}: ${u.error}`), button('Dismiss', () => { dismissed.add(u.error); drawProgress(); })));
-  }
-  $('progress').replaceChildren(...strips);
+// -- progress: a window with the steps, and a strip above the page for when that window is closed ----
+
+const jobsOf = kind => S.state[{scan: 'jobs', test: 'tests', update: 'updates'}[kind]];
+const projectName = id => S.state.projects.find(p => p.id === +id)?.name || 'Project';
+const workTitle = (kind, id, j) => kind === 'scan' ? `Scanning ${projectName(id)}` : kind === 'test' ? `Testing ${j.name} ${j.target}` : j.action === 'undo' ? `Undoing the update of ${j.name}` : `Installing ${j.name} ${j.target}`;
+const amount = j => j.total ? ` (${j.done.toLocaleString()} of ${j.total.toLocaleString()})` : '';
+const canStop = (kind, j) => j.state === 'running' && (kind === 'test' || kind === 'update' && j.action === 'install');
+const stopWork = (kind, id) => api(`projects/${id}/${kind}s/running`, 'DELETE');
+const lasted = seconds => seconds < 1 ? '' : seconds < 60 ? `${Math.floor(seconds)} s` : `${Math.floor(seconds / 60)} min ${Math.floor(seconds % 60)} s`;
+const finishedTests = new Map();  // tests that ended while their window was closed: project -> test
+function openTest(project, test) {
+  finishedTests.delete(+project);
+  const found = +project === S.project && S.tests.find(t => t.id === test);
+  if (found) { drawProgress(); return showTest(found); }
+  S.wantedTest = test; location.hash = `#/p/${project}/tests`;
 }
+
+function drawProgress() {
+  const strips = [];
+  for (const kind of ['scan', 'test', 'update']) for (const [id, j] of Object.entries(jobsOf(kind))) {
+    const what = kind === 'scan' ? projectName(id) : `${projectName(id)}: ${workTitle(kind, id, j)}`;
+    if (j.state === 'running') strips.push(h('div', {class: 'strip'}, h('span', null, `${what}${kind === 'scan' ? ':' : '.'} ${j.stage}${amount(j)}…`), h('progress', {'aria-label': what, ...(j.total ? {max: j.total, value: j.done} : {})}),
+      button('Show steps', () => watch(kind, +id)), canStop(kind, j) && button('Stop', () => stopWork(kind, id))));
+    else if (j.state === 'failed' && !dismissed.has(j.error)) strips.push(h('div', {class: 'strip bad'}, h('span', null, `${what}: ${j.error}`), button('Dismiss', () => { dismissed.add(j.error); drawProgress(); })));
+  }
+  for (const [id, t] of finishedTests) if (S.state.projects.some(p => p.id === id)) strips.push(h('div', {class: 'strip'}, h('span', null, `${projectName(id)}: the test of ${t.name} ${t.target} is finished.`), button('See the result', () => openTest(id, t.test), 'main'), button('Dismiss', () => { finishedTests.delete(id); drawProgress(); })));
+  fill($('progress'), strips);
+}
+
+// What was done, what is busy, and where it went wrong. Only what really happened is listed, because the steps differ per project.
+function stepList(j, again) {
+  const steps = j.steps || [], undo = steps.findIndex(s => s.text === 'Putting everything back'), last = undo > 0 ? undo - 1 : steps.length - 1;
+  const mark = {ok: ['check', 'Done'], now: [null, 'Busy'], bad: ['close', 'Failed'], stopped: ['close', 'Stopped'], back: ['back', 'Put back']};
+  const line = (state, text, seconds) => h('li', {class: state}, h('span', {class: 'mark'}, mark[state][0] ? icon(mark[state][0]) : h('i', {class: 'spin'})), h('span', {class: 'hide'}, `${mark[state][1]}: `), h('span', {class: 'what'}, text), h('span', {class: 'muted'}, lasted(seconds)));
+  const now = Date.now() / 1000;
+  const lines = steps.map((s, i) => {
+    const running = j.state === 'running' && i === steps.length - 1, bad = i === last && {failed: 'bad', cancelled: 'stopped'}[j.state] || (undo > 0 && i === last ? 'bad' : null);
+    return line(running ? 'now' : bad || (undo > 0 && i >= undo ? 'back' : 'ok'), s.text, (steps[i + 1]?.at || j.ended || now) - s.at);
+  });
+  if (again) lines.push(line({running: 'now', failed: 'bad'}[again.state] || 'ok', `Scanning the project again${again.state === 'running' && again.steps?.length ? `: ${again.stage[0].toLowerCase()}${again.stage.slice(1)}` : ''}`, (again.ended || now) - again.started));
+  return lines;
+}
+
+function watch(kind, id) {
+  const part = (tag, props) => h(tag, props), w = {kind, id, title: part('h1', {id: 'work-title'}), stage: part('p', {role: 'status'}), bar: part('progress', {'aria-labelledby': 'work-title'}), amount: part('p', {class: 'muted'}), steps: part('ol', {class: 'work-steps'}), result: part('div', {class: 'work-result', role: 'status'}), extra: part('span', {class: 'row'})};
+  w.stop = button('Stop', async () => { w.stopping = true; drawWatch(); await stopWork(kind, id); }, 'danger');
+  w.hide = button('Continue in the background', closeDialog);
+  ask(h('div', {class: 'work'}, w.title, h('p', {class: 'muted'}, kind === 'scan' ? S.state.projects.find(p => p.id === id)?.folder : projectName(id)), h('div', {class: 'work-now'}, w.stage, w.bar, w.amount), w.steps, w.result, h('div', {class: 'row end'}, w.stop, w.hide, w.extra)));
+  S.watch = w; w.hide.focus(); drawWatch();
+}
+function drawWatch() {
+  const w = S.watch, j = w && jobsOf(w.kind)[w.id];
+  if (!w || w.over) return;
+  if (!j) return closeDialog();
+  const again = w.kind === 'update' && j.state === 'done' ? S.state.jobs[w.id] : null, busy = j.state === 'running' ? j : again?.state === 'running' ? again : null;
+  const say = (element, text) => { if (element.textContent !== text) element.textContent = text; };  // so a screen reader only hears what is new
+  say(w.title, workTitle(w.kind, w.id, j));
+  fill(w.steps, stepList(j, again)); w.steps.scrollTop = w.steps.scrollHeight;
+  w.stop.hidden = !canStop(w.kind, j); w.stop.disabled = !!w.stopping; w.stop.textContent = w.stopping ? 'Stopping…' : 'Stop';
+  if (busy) {
+    say(w.stage, w.stopping ? 'Stopping…' : `${busy.stage}…`); say(w.amount, busy.total ? `${busy.done.toLocaleString()} of ${busy.total.toLocaleString()}` : ' ');
+    if (busy.total) { w.bar.max = busy.total; w.bar.value = busy.done; } else w.bar.removeAttribute('value');
+    return;
+  }
+  w.over = true; w.stage.parentNode.hidden = true;
+  const [tone, text, main] = outcomeOf(w.kind, w.id, j);
+  w.result.className = `work-result advice ${tone}`; fill(w.result, text);
+  w.hide.textContent = 'Close';
+  if (main) { fill(w.extra, main); main.focus(); } else w.hide.focus();
+}
+function outcomeOf(kind, id, j) {
+  if (j.state === 'failed') { dismissed.add(j.error); drawProgress(); return ['critical', [h('b', null, kind === 'scan' ? 'The scan failed' : kind === 'test' ? 'The test could not be finished' : j.action === 'undo' ? 'Not undone' : 'Not installed'), h('p', null, j.error)]]; }
+  if (j.state === 'cancelled') return ['unknown', [h('b', null, 'Stopped'), h('p', null, kind === 'test' ? 'The test was stopped. Your project was not changed.' : 'The installation was stopped, and everything was put back.')]];
+  if (kind === 'update') return ['clear', [h('b', null, j.action === 'undo' ? 'Undone' : 'Installed'), h('p', null, updateText(j))]];
+  if (kind === 'test') {
+    const t = id === S.project && S.tests.find(x => x.id === j.test), [tone, title, text] = t ? resultOf(t) : ['unknown', 'Finished', 'Open the result to see whether the update fits.'];
+    return [tone, [h('b', null, title), h('p', null, text), t?.reasons[0] && h('p', null, t.reasons[0])], button('See the result', () => { closeDialog(); openTest(id, j.test); }, 'main')];
+  }
+  const scan = S.state.projects.find(p => p.id === id)?.scan, c = scan?.counts;
+  return [c && (!scan.online || c.affected || c.unchecked) ? 'medium' : 'clear', [h('b', null, 'Scan finished'), c && h('p', null, `${count(c.components, 'package')} found. ${scan.online ? `${c.affected ? `${c.affected.toLocaleString()} ${c.affected === 1 ? 'has' : 'have'} known vulnerabilities.` : 'No known vulnerabilities in the ones that could be checked.'}${c.unchecked ? ` ${count(c.unchecked, 'package')} could not be checked.` : ''}` : 'Vulnerabilities were not checked, because online checks are off.'}`)],
+    id !== S.project && button('See the results', () => { closeDialog(); location.hash = `#/p/${id}/overview`; }, 'main')];
+}
+const began = new Set();  // work that this page started, so that it is noticed even if it ends at once
+async function follow(kind, id, then) {
+  began.add(`${kind} ${id}`); if (kind === 'test') finishedTests.delete(id);
+  S.watch = {kind, id, over: true};  // the window is about to open, so no message is needed as well
+  await refresh();
+  if (then) then();
+  if (jobsOf(kind)[id]) watch(kind, id);
+  return 'stay';
+}
+
 function drawPage(keepPlace) {
   const main = $('main'), top = main.scrollTop, p = current(), needsScan = !['projects', 'settings', 'search'].includes(S.page);
   let content;
@@ -807,26 +882,33 @@ async function refresh() {
   clearTimeout(timer);
   const before = S.state?.jobs || {}, testsBefore = S.state?.tests || {}, updatesBefore = S.state?.updates || {};
   S.state = await api('state');
-  const finished = Object.entries(S.state.jobs).filter(([id, j]) => j.state !== 'running' && before[id]?.state === 'running');
-  if (finished.some(([id, j]) => +id === S.project && j.state === 'done')) { S.scan = null; closeDetails(); await loadProject(); const u = S.state.updates[S.project]; toast(u?.state === 'done' && !told.has(updateKey(u)) && told.add(updateKey(u)) ? updateText(u) : 'Scan finished.'); }
-  const tested = Object.entries(S.state.tests).filter(([id, t]) => t.state !== 'running' && testsBefore[id]?.state === 'running');
+  const ended = (kind, old) => Object.entries(jobsOf(kind)).filter(([id, j]) => { const mine = began.has(`${kind} ${id}`); if (j.state === 'running') return false; began.delete(`${kind} ${id}`); return mine || old[id]?.state === 'running'; });
+  const watched = (kind, id) => S.watch?.id === +id && (S.watch.kind === kind || kind === 'scan' && S.watch.kind === 'update');
+  const finished = ended('scan', before);
+  if (finished.some(([id, j]) => +id === S.project && j.state === 'done')) { S.scan = null; closeDetails(); await loadProject(); const u = S.state.updates[S.project], text = u?.state === 'done' && !told.has(updateKey(u)) && told.add(updateKey(u)) ? updateText(u) : 'Scan finished.'; if (!watched('scan', S.project)) toast(text); }
+  const tested = ended('test', testsBefore);
   for (const [id, t] of tested) {
-    if (t.state === 'cancelled') toast('The test was stopped.');
-    else if (t.state === 'done' && +id === S.project) { S.tests = await api(`projects/${id}/tests`); if (!$('dialog').open) { const done = S.tests.find(x => x.id === t.test); if (done) showTest(done); } }
-    else if (t.state === 'done') toast(`The test of ${t.name} ${t.target} is finished.`);
+    if (t.state === 'done' && +id === S.project) S.tests = await api(`projects/${id}/tests`);
+    if (watched('test', id)) continue;
+    if (t.state === 'cancelled') toast('The test was stopped.'); else if (t.state === 'done') finishedTests.set(+id, t);
   }
-  const updated = Object.entries(S.state.updates).filter(([id, u]) => u.state !== 'running' && updatesBefore[id]?.state === 'running');
+  const updated = ended('update', updatesBefore);
   for (const [id, u] of updated) {
     if (+id === S.project) S.updates = await api(`projects/${id}/updates`);
+    if (watched('update', id)) continue;
     if (u.state === 'cancelled') toast('The installation was stopped, and everything was put back.');
     else if (u.state === 'done') toast(updateText(u));
   }
   if (!S.state.projects.some(p => p.id === S.project)) S.scan = null;
   const running = [...Object.values(S.state.jobs), ...Object.values(S.state.tests), ...Object.values(S.state.updates)].some(j => j.state === 'running');
   if (finished.length || tested.length || updated.length || !Object.keys(before).length || !running) draw(true); else { drawFrame(); drawProgress(); if (!S.scan) drawPage(true); }
+  drawWatch();
   if (running) timer = setTimeout(() => refresh().catch(lost), 700);
 }
-function lost(error) { $('progress').replaceChildren(h('div', {class: 'strip bad'}, h('span', null, error.message), h('button', {type: 'button', class: 'btn', onclick: () => location.reload()}, 'Reload'))); }
+function lost(error) {
+  if (S.watch && !S.watch.over) { const w = S.watch; w.over = true; w.stage.parentNode.hidden = true; w.stop.hidden = true; w.hide.textContent = 'Close'; w.result.className = 'work-result advice critical'; fill(w.result, error.message); }
+  $('progress').replaceChildren(h('div', {class: 'strip bad'}, h('span', null, error.message), h('button', {type: 'button', class: 'btn', onclick: () => location.reload()}, 'Reload')));
+}
 
 async function route() {
   const [, page, id, sub, older, newer] = location.hash.match(/^#\/(p|projects|settings|search)(?:\/(\d+)\/(\w+)(?:\/(\d+)\/(\d+))?)?$/) || [null, 'projects'];
@@ -838,8 +920,8 @@ async function route() {
   if (S.project && !S.scan) await loadProject();
   if (S.page === 'compare') S.compared = await api(`compare/${older}/${newer}`).catch(() => null);
   draw();
-  const wanted = S.wanted; S.wanted = null;
-  if (wanted && S.scan?.byId.has(wanted)) showPackage(wanted); else if (history.state?.details) showFromHistory();
+  const wanted = S.wanted, test = S.tests.find(t => t.id === S.wantedTest); S.wanted = S.wantedTest = null;
+  if (wanted && S.scan?.byId.has(wanted)) showPackage(wanted); else if (test) showTest(test); else if (history.state?.details) showFromHistory();
 }
 addEventListener('hashchange', () => route().catch(lost));
 addEventListener('popstate', () => { if (location.hash === S.hash) showFromHistory(); });  // another page: route() does it

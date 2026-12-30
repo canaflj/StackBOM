@@ -1,5 +1,12 @@
 # Changes
 
+## 0.12.0
+
+- Scans, update tests, installations and undoing show their progress in a window: each step with a check mark and how long it took,
+  a bar for the current step, and the result at the end
+- The window can be closed while the work continues. The strip above the page then shows the progress, and opens the window again
+- A test that ends while its window is closed no longer takes over the page. The strip says that it is finished
+
 ## 0.11.1
 
 - Every page uses the full width of a large monitor. Before, the content stopped at 1,560 pixels

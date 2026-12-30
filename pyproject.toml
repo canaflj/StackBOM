@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stackbom"
-version = "0.11.1"
+version = "0.12.0"
 description = "Lists every dependency in a project folder without running the project's code."
 readme = "README.md"
 requires-python = ">=3.11"

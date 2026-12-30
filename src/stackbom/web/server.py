@@ -11,6 +11,7 @@ import secrets
 import string
 import sys
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Optional
@@ -71,6 +72,9 @@ class NewInstall(BaseModel):
     seen: str = Field(pattern="^[0-9a-f]{24}$")  # the steps the user agreed to
 
 
+MOST_STEPS = 40
+
+
 class Jobs:
     """One kind of work, done one at a time in the background; the page asks how it is doing."""
 
@@ -84,25 +88,32 @@ class Jobs:
         with self.guard:
             if self.running(project):
                 return False
-            self.jobs[project] = {**details, "state": "running", "stage": f"Waiting for another {self.what}", "done": 0, "total": 0}
+            self.jobs[project] = {**details, "state": "running", "stage": f"Waiting for another {self.what}", "done": 0, "total": 0, "steps": [], "started": time.time()}
         threading.Thread(target=self._run, args=(project, work, details), daemon=True).start()
         return True
 
     def _run(self, project: int, work: Callable[..., int], details: dict[str, Any]) -> None:
+        steps: list[dict[str, Any]] = []  # every stage so far and when it began, so the page can show what is done
+        started = self.jobs[project]["started"]
+
         def progress(stage: str, done: int, total: int) -> None:
-            self.jobs[project] = {**details, "state": "running", "stage": stage, "done": done, "total": total}
+            if not steps or steps[-1]["text"] != stage:
+                steps.append({"text": stage, "at": time.time()})
+            self.jobs[project] = {**details, "state": "running", "stage": stage, "done": done, "total": total, "steps": list(steps[-MOST_STEPS:]), "started": started}
+
+        def end(state: str, **more: Any) -> None:
+            self.jobs[project] = {**details, "state": state, **more, "steps": list(steps[-MOST_STEPS:]), "started": started, "ended": time.time()}
 
         with self.turn:
             try:
-                self.jobs[project] = {**details, "state": "done", self.what: work(progress)}
+                end("done", **{self.what: work(progress)})
             except Cancelled:
-                self.jobs[project] = {**details, "state": "cancelled"}
+                end("cancelled")
             except ValueError as error:
-                self.jobs[project] = {**details, "state": "failed", "error": str(error)}
+                end("failed", error=str(error))
             except Exception:
                 logging.getLogger("stackbom").exception("The %s failed", self.what)
-                self.jobs[project] = {**details, "state": "failed", "error": f"The {self.what} stopped because of an unexpected problem. "
-                                                                             "Details are in the window where StackBOM is running."}
+                end("failed", error=f"The {self.what} stopped because of an unexpected problem. Details are in the window where StackBOM is running.")
 
     def running(self, project: int) -> bool:
         return self.jobs.get(project, {}).get("state") == "running"

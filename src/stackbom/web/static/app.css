@@ -151,6 +151,14 @@ dialog{border:1px solid var(--line);border-radius:6px;background:var(--panel);co
 dialog::backdrop{background:#172b4d73}
 dialog form{display:grid;gap:13px;padding:18px 20px}dialog h1{font-size:17px}dialog label{display:grid;gap:5px;font-weight:600}
 dialog .row.end{justify-content:flex-end}
+.work{display:grid;gap:12px;padding:18px 20px}.work .muted{overflow-wrap:anywhere}.work-now{display:grid;gap:5px}.work-now p:first-child{font-weight:600}
+.work progress{width:100%;height:10px;accent-color:var(--accent)}
+.work-steps{list-style:none;margin:0;padding:2px 0;border-block:1px solid var(--soft);max-height:min(300px,40vh);overflow-y:auto}.work-steps:empty{display:none}
+.work-steps li{display:flex;gap:9px;padding:4px 0}.work-steps .what{flex:1;overflow-wrap:anywhere}.work-steps .muted{white-space:nowrap;font-variant-numeric:tabular-nums}
+.mark{flex:none;width:16px;height:19px;display:grid;place-items:center;color:var(--muted)}.ok .mark{color:var(--good)}.bad .mark,.stopped .mark{color:var(--critical)}.now .what{font-weight:600}.bad .what{color:var(--critical-ink);font-weight:600}
+.spin{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+.work-result:empty{display:none}.work .advice{margin:0;overflow-wrap:anywhere}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .folders{border:1px solid var(--line);border-radius:4px;height:250px;overflow-y:auto}
 .folders button{display:flex;gap:9px;align-items:center;width:100%;border:0;background:none;padding:6px 12px;cursor:pointer;text-align:left}.folders button:hover{background:var(--hover)}.folders button:focus-visible{outline-offset:-2px}
 .folders .chip{margin-left:auto}
@@ -180,4 +188,4 @@ dialog .row.end{justify-content:flex-end}
   .named .muted{display:none}.filters input{flex:1 1 100%}.filters select{flex:1 1 40%;max-width:none}
   .tabs{gap:0}.tab{padding:0 4px;font-size:12.5px}.tab .badge{margin-left:4px;padding:1px 5px}
   .setting{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.spin{animation-duration:4s}}
