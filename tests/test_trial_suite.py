@@ -2,6 +2,7 @@
 import sys
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -10,7 +11,7 @@ from stackbom.lookups import Lookups
 from stackbom.store import Store
 from stackbom.trial import Cancelled, CannotTest, Outcome, Session, Update, suite, try_update
 from stackbom.trial.python import Plan
-from stackbom.trial.run import clean, environment, run
+from stackbom.trial.run import clean, environment, run, temporary_folder
 
 
 @pytest.fixture
@@ -22,6 +23,19 @@ def write(folder, files):
     for name, text in files.items():
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_text(text)
+
+
+@pytest.mark.parametrize("stopped", [False, True])
+def test_a_temporary_folder_goes_even_if_a_file_is_in_use_for_a_moment(stopped):
+    try:
+        with temporary_folder() as folder:
+            file = open(f"{folder}/busy", "w")  # Windows does not delete a file that is open
+            threading.Timer(0.5, file.close).start()
+            if stopped:
+                raise Cancelled
+    except Cancelled:
+        pass
+    assert not Path(folder).exists()
 
 
 def test_everything_a_program_started_is_ended(session, tmp_path):

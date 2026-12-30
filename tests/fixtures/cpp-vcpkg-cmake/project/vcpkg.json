@@ -1,0 +1,11 @@
+{
+  "name": "viewer",
+  "dependencies": [
+    "fmt",
+    {"name": "curl", "version>=": "8.0.1"},
+    {"name": "vcpkg-cmake", "host": true},
+    "gtest"
+  ],
+  "overrides": [{"name": "fmt", "version": "9.1.0"}],
+  "features": {"gui": {"description": "Window", "dependencies": ["sdl2"]}}
+}

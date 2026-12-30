@@ -13,7 +13,9 @@ from stackbom.lookups import ONLINE
 
 # "excluded" is the standard's word for packages that are used, but not when the project runs.
 SCOPE = {"runtime": "required", "optional": "optional", "dev": "excluded", "build": "excluded"}
-PURL_TYPES = {"python": "pypi", "npm": "npm", "dart": "pub", "maven": "maven", "gradle": "maven", "docker": "docker"}
+PURL_TYPES = {"python": "pypi", "npm": "npm", "dart": "pub", "maven": "maven", "gradle": "maven", "docker": "docker",
+              "nuget": "nuget", "go": "golang", "cargo": "cargo", "composer": "composer", "gem": "gem", "hex": "hex", "swift": "swift",
+              "conan": "conan", "vcpkg": "vcpkg"}
 
 
 def write(project: str, scan: dict[str, Any]) -> bytes:
@@ -45,6 +47,8 @@ def purl(component: dict[str, Any]) -> Optional[str]:
         name = name.replace(":", "/")
     elif component["ecosystem"] == "gradle":  # the name under which plugins are published
         name = f"{name}/{name}.gradle.plugin"
+    elif component["ecosystem"] == "go":
+        name = name.lower()  # the standard asks for this
     elif component["ecosystem"] == "docker":
         host, slash, rest = name.partition("/")
         if slash and "." in host:
@@ -72,8 +76,8 @@ def _version(c: dict[str, Any]) -> Optional[str]:
 
 
 def _component(c: dict[str, Any], ref: str) -> dict[str, Any]:
-    group, _, name = c["name"].rpartition("/") if c["name"].startswith("@") else c["name"].rpartition(":") if c["ecosystem"] == "maven" else ("", "", c["name"])
-    entry: dict[str, Any] = {"type": "container" if c["ecosystem"] == "docker" else "library", "bom-ref": ref, "group": group, "name": name, "version": _version(c), "description": c["summary"],
+    group, _, name = c["name"].rpartition("/") if c["name"].startswith("@") or c["ecosystem"] in ("go", "composer", "swift") else c["name"].rpartition(":") if c["ecosystem"] == "maven" else ("", "", c["name"])
+    entry: dict[str, Any] = {"type": {"docker": "container", "product": "application"}.get(c["ecosystem"], "library"), "bom-ref": ref, "group": group, "name": name, "version": _version(c), "description": c["summary"],
                              "scope": SCOPE.get(c["scope"]), "licenses": _licences(c["licence"]), "purl": purl(c)}
     entry["properties"] = _properties({
         "ecosystem": c["ecosystem"], "direct": "yes" if c["direct"] else "no", "use": c["scope"], "comes-from": c["origin"], "version-confidence": c["confidence"],

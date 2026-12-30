@@ -15,7 +15,9 @@ SEVERITY = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "
 STATUS = {"affected": "Vulnerable", "review": "Needs review", "clear": "No known issues", "unchecked": "Not checked"}
 USE = {"runtime": "Runtime", "optional": "Optional", "dev": "Development", "build": "Build tool", "unknown": "Not requested"}
 ORIGIN = {"registry": "Public registry", "private": "Private source", "git": "Git", "url": "Web address", "path": "Local file", "sdk": "Part of the SDK"}
-ECOSYSTEM = {"python": "Python", "npm": "npm", "dart": "Flutter/Dart", "maven": "Android/Java", "gradle": "Gradle plugin", "docker": "Container image"}
+ECOSYSTEM = {"python": "Python", "npm": "npm", "dart": "Flutter/Dart", "maven": "Android/Java", "gradle": "Gradle plugin", "docker": "Container image",
+             "nuget": ".NET", "go": "Go", "cargo": "Rust", "composer": "PHP", "gem": "Ruby", "hex": "Elixir", "swift": "Swift",
+             "conan": "C/C++ (Conan)", "vcpkg": "C/C++ (vcpkg)", "cmake": "C/C++ (CMake)", "godot": "Godot add-on", "product": "Program"}
 
 PACKAGES = (("Package", 34), ("Version", 14), ("Asked for as", 16), ("Type", 15), ("Direct or indirect", 16), ("Use", 14), ("Vulnerability", 17),
             ("Known issues", 13), ("Worst severity", 14), ("Issue IDs", 30), ("Update to", 13), ("Latest version", 14), ("Licence", 22),
@@ -115,6 +117,7 @@ def excel(project: str, scan: dict[str, Any]) -> bytes:
             _cell(page, number, 1, value, book.add_format({"align": "left"}))
         _sheet(book, "Packages", PACKAGES, package_rows(scan), "No packages were found.")
         _sheet(book, "Vulnerabilities", ISSUES, issue_rows(scan), "Online checks were off, so nothing has been checked." if not scan["online"] else
+               "No packages were found, so nothing could be checked. This does not mean that the project is safe." if not scan["components"] else
                "No known issues in the packages that were checked. See \"Why not checked\" on the Packages sheet for the rest."
                if scan["counts"]["unchecked"] else "No known issues were found.")
         _sheet(book, "Files read", (("File", 70), ("Type", 12), ("Kind", 28), ("Shows which package brought in which", 36)),

@@ -1,0 +1,5 @@
+[package]
+name = "copy"
+
+[dependencies]
+should-not-appear = "=1.0.0"

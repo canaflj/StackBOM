@@ -9,7 +9,6 @@ import hashlib
 import json
 import shutil
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -19,6 +18,7 @@ from stackbom.files import Project, UnreadableFile
 from stackbom.lookups import Lookups, Progress
 from stackbom.store import Store
 from stackbom.trial import Cancelled, CannotTest, Session, Update, try_update
+from stackbom.trial.run import temporary_folder
 
 LIMIT = 20 * 60
 KEEP = 5  # updates per project that can be undone
@@ -87,7 +87,7 @@ def install(store: Store, folder: Path, project: int, trial: dict[str, Any], see
     number = store.begin_update(project, {"trial": trial["id"], "ecosystem": trial["ecosystem"], "name": trial["name"], "from": trial["from"], "to": trial["to"],
                                           "place": trial["place"], "changes": trial["changes"], "edits": steps["edits"]})
     backup = _backup(store, number)
-    with tempfile.TemporaryDirectory(prefix="stackbom-", ignore_cleanup_errors=True) as work:
+    with temporary_folder() as work:
         session = Session(lookups, progress, cancel, LIMIT)
         try:
             backup.mkdir(parents=True, exist_ok=True)
@@ -134,7 +134,7 @@ def undo(store: Store, folder: Path, project: int, number: int, progress: Progre
         raise CannotChange("This update cannot be undone. Only the last one can, and only while its saved copies are there.")
     progress("Reading project files", 0, 0)
     backup, state = _backup(store, number), update["state"]
-    with tempfile.TemporaryDirectory(prefix="stackbom-", ignore_cleanup_errors=True) as work:
+    with temporary_folder() as work:
         session = Session(lookups or Lookups(store), progress, None, LIMIT)
         try:
             tool = _tool(session, Project(folder), update, backup, Path(work))

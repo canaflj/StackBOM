@@ -11,7 +11,6 @@ import json
 import os
 import re
 import shutil
-import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Optional
@@ -24,7 +23,7 @@ from stackbom.parsers.npm import EXACT, PUBLIC_HOSTS, Declared, NpmParser, Regis
 from stackbom.store import data_folder
 from stackbom.trial import CannotTest, Outcome, Session, Update, npm as npm_tool
 from stackbom.trial.npm import INSTALL_SCRIPTS, NAME, OFFLINE, SECTIONS, Copy, Npm, _changes, _few
-from stackbom.trial.run import clean, environment, run
+from stackbom.trial.run import clean, environment, run, temporary_folder
 
 LOCKS = {"pnpm-lock.yaml": "pnpm", "yarn.lock": "yarn"}
 CLASSIC = "1.22.22"  # the last one, and it reads the lockfiles of all others
@@ -129,7 +128,7 @@ def fetch(session: Session, npm: Npm, manager: Manager) -> Path:
         return found
     session.progress(f"Getting {manager.title}", 0, 0)
     tools.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="new-", dir=tools, ignore_cleanup_errors=True) as folder:
+    with temporary_folder("new-", tools) as folder:
         work = Path(folder)
         for name in ("home", "tool"):
             (work / name).mkdir()
@@ -674,7 +673,7 @@ def test(session: Session, project: Project, update: Update, exclude: list[str],
         raise CannotTest(f"Your project uses another package under the name {name}, so this cannot be tested yet.")
     script = fetch(session, npm, copy.manager)
     session.progress("Preparing a copy", 0, 0)
-    with tempfile.TemporaryDirectory(prefix="stackbom-", ignore_cleanup_errors=True) as folder:
+    with temporary_folder() as folder:
         work = Path(folder)
         (work / "home").mkdir()
         if copy.manager.kind == "yarn1" and shutil.disk_usage(work).free < ROOM:

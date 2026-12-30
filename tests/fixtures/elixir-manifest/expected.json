@@ -1,0 +1,13 @@
+{
+  "components": [
+    "ecto_sql ? direct runtime low registry",
+    "ex_doc ? direct dev low registry",
+    "helper ? direct runtime unknown path",
+    "jason 1.4.0 direct runtime medium registry",
+    "plug 1.14.0 direct runtime medium registry"
+  ],
+  "edges": [],
+  "warnings": [
+    "mix.exs: No mix.lock could be read"
+  ]
+}

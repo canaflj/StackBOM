@@ -218,7 +218,7 @@ def _summary(folder: Path, result: Result) -> None:
     components = list(result.components.values())
     print(f"Project: {_clean(str(folder.resolve()))}\n")
     if not result.inputs:
-        print("No supported dependency files found (supported: Python, npm, Flutter/Dart, Android/Gradle and Docker).")
+        print("No supported dependency files found (supported: Python, npm, Flutter/Dart, Android/Gradle, Maven, .NET, Go, Rust, PHP, Ruby, Elixir, Swift, C/C++, Godot and Docker).")
     else:
         print("Read from:")
         for source in sorted(result.inputs):

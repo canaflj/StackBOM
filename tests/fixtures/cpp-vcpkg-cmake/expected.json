@@ -1,0 +1,20 @@
+{
+  "components": [
+    "curl ? direct runtime low registry",
+    "cxxopts 3.1.1 direct runtime medium git",
+    "fmt 9.1.0 direct runtime high registry",
+    "googletest 1.13.0 direct dev medium url",
+    "gtest ? direct dev unknown registry",
+    "imgui ? direct runtime low git",
+    "json v3.11.2 direct runtime medium git",
+    "sdl2 ? direct optional unknown registry",
+    "spdlog 1.11.0 direct runtime medium git",
+    "vcpkg-cmake ? direct build unknown registry"
+  ],
+  "edges": [],
+  "warnings": [
+    "CMakeLists.txt: Some downloads here",
+    "CMakeLists.txt: Uses what is installed on the computer: OpenSSL, Qt6.",
+    "vcpkg.json: vcpkg.json does not say"
+  ]
+}

@@ -1,5 +1,28 @@
 # Changes
 
+## 0.14.0
+
+- New package types: Elixir, Swift, and C and C++ with Conan, vcpkg or CMake downloads. Elixir and Swift are checked for known vulnerabilities.
+  C and C++ packages are listed only, with newer versions for Conan, because the vulnerability database has no list of them
+- Godot projects with their add-ons, Blender files, and Python packages inside Blender add-ons
+- MySQL, MariaDB and PostgreSQL are recognised by the first lines of a database export (`.sql`), and Godot, Blender and these databases get an
+  End-of-Life date
+- `hex.pm`, `github.com` (for Swift packages) and `center2.conan.io` are new sites for newer versions. They wait until you agree to them
+- A warning for code in languages that StackBOM does not support, such as Scala, Perl or Lua, and for Git submodules
+- Stopping an update test on a busy Windows computer could leave its temporary folder behind. It is now deleted
+
+## 0.13.0
+
+- New package types: .NET (NuGet), Maven (`pom.xml`), Go, Rust, PHP and Ruby. Packages, known vulnerabilities, newer versions, licences and
+  End-of-Life dates work as for the other types. Testing and installing updates does not yet
+- Maven versions that are set by a public parent or BOM, as in every Spring Boot project, are looked up when online checks are on
+- Newer versions and licences for .NET, Go, Rust, PHP and Ruby use sites that were not used before. They wait until you agree to them
+- A warning for package types that are not supported yet, such as sbt or Carthage
+- A warning when a project has code but no file that names its packages, such as an old PHP project without `composer.json`
+- A project in which no packages were found says so on its overview and in exported reports. Before, they said that there were no known vulnerabilities
+- Build output and downloaded packages (`bin`, `obj` and `packages` of .NET, `target` of Maven and Rust, `vendor` of PHP, Go, Rust and Ruby) are
+  not read as if they were part of the project
+
 ## 0.12.1
 
 - "Attack" is now called "Exploited", and "Attacked now" is "Exploited now", in the dashboard, the terminal and the exported reports.

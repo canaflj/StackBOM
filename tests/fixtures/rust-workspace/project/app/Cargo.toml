@@ -1,0 +1,16 @@
+[package]
+name = "shop-app"
+version = "0.1.0"
+
+[dependencies]
+serde = { workspace = true }
+shared = { path = "../shared" }
+json = { package = "serde_json", version = "1.0" }
+acme-auth = { version = "2.0", registry = "acme" }
+patched = { git = "https://example.com/patched.git" }
+
+[dev-dependencies]
+mockito = "1.0"
+
+[build-dependencies]
+cc = "1.0"

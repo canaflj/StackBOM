@@ -110,7 +110,8 @@ def write(project: str, scan: dict[str, Any]) -> bytes:
             (_small(_tag(f["severity"], SEVERITY[f["severity"]]), _urgent(f)), _small(names[f["component_id"]]["name"], names[f["component_id"]]["version"]),
              Html(f"{_h(f['summary'])}<small>{_link(f['advisory'])} {_h(' '.join(f['aliases']))}{'' if f['confirmed'] else ' <b>Needs review: it could not be confirmed for this version.</b>'}</small>"),
              f["affected"] or "–", f["fixed"] or "No fix yet") for f in issues)) if issues else Html(
-            f'<p>No known issues in the {counts["clear"]} packages that could be checked.</p>'))
+            f'<p>No known issues in the {counts["clear"]} packages that could be checked.</p>' if scan["components"] else
+            "<p>No packages were found, so nothing could be checked. This does not mean that the project is safe.</p>"))
     if scan["warnings"]:
         parts.append(Html(f"<h2>Could not be read or checked ({len(scan['warnings'])})</h2>"))
         parts.append(_table(("Where", "What"), ((w["file"] or ".", w["message"]) for w in scan["warnings"])))

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.2.0</version>
+    <relativePath/>
+  </parent>
+  <groupId>com.acme.shop</groupId>
+  <artifactId>shop</artifactId>
+  <version>1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <modules><module>web</module><module>core</module></modules>
+  <properties>
+    <guava.version>31.0-jre</guava.version>
+    <codec>1.15</codec>
+    <commons.codec.version>${codec}</commons.codec.version>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>${guava.version}</version></dependency>
+    </dependencies>
+  </dependencyManagement>
+  <build>
+    <pluginManagement><plugins>
+      <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.1.2</version></plugin>
+    </plugins></pluginManagement>
+  </build>
+</project>

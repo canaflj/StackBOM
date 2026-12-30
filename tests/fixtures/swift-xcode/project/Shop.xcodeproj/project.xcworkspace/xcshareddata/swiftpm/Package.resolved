@@ -1,0 +1,51 @@
+{
+  "originHash": "0",
+  "pins": [
+    {
+      "identity": "alamofire",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/Alamofire/Alamofire.git",
+      "state": {
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "version": "5.6.4"
+      }
+    },
+    {
+      "identity": "swift-nio",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/apple/swift-nio.git",
+      "state": {
+        "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "version": "2.40.0"
+      }
+    },
+    {
+      "identity": "pay",
+      "kind": "remoteSourceControl",
+      "location": "git@github.com:acme-corp/pay.git",
+      "state": {
+        "revision": "cccccccccccccccccccccccccccccccccccccccc",
+        "version": "1.2.0"
+      }
+    },
+    {
+      "identity": "theme",
+      "kind": "remoteSourceControl",
+      "location": "https://git.acme.example/ios/theme.git",
+      "state": {
+        "revision": "dddddddddddddddddddddddddddddddddddddddd",
+        "version": "3.0.0"
+      }
+    },
+    {
+      "identity": "thing",
+      "kind": "remoteSourceControl",
+      "location": "https://gitlab.com/open/thing.git",
+      "state": {
+        "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "branch": "main"
+      }
+    }
+  ],
+  "version": 3
+}

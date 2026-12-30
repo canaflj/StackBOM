@@ -1,0 +1,14 @@
+{
+  "components": [
+    "Blender 4.2 direct runtime low registry",
+    "Godot 4.2 direct runtime low registry",
+    "Gut 9.1.1 direct runtime medium path",
+    "MariaDB 10.1.35 direct runtime low registry",
+    "MySQL 8.0.31 direct runtime low registry",
+    "Own Tool ? direct runtime unknown path",
+    "PostgreSQL 14.7 direct runtime low registry",
+    "pillow 10.3.0 direct runtime high registry"
+  ],
+  "edges": [],
+  "warnings": []
+}

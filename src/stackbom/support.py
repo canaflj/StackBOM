@@ -16,7 +16,8 @@ if TYPE_CHECKING:
 
 SITE = "endoflife.date"
 API = f"https://{SITE}/api/v1"
-TYPES = {"python": "pypi", "npm": "npm", "maven": "maven", "docker": "docker"}
+TYPES = {"python": "pypi", "npm": "npm", "maven": "maven", "docker": "docker", "nuget": "nuget", "go": "golang", "cargo": "cargo", "composer": "composer", "gem": "gem", "hex": "hex", "swift": "swift"}
+PROGRAMS = {"MySQL": "mysql", "MariaDB": "mariadb", "PostgreSQL": "postgresql", "Godot": "godot", "Blender": "blender"}  # as the site calls them
 SOON = timedelta(days=180)
 DAY = 24 * 60 * 60
 
@@ -31,20 +32,22 @@ def address(component: "Component") -> str:
 
 def check(lookups: "Lookups", components: Iterable["Component"], facts: dict[Any, "Facts"], progress: Any, today: Optional[date] = None) -> list[str]:
     """Fills in the support dates. Returns what could not be checked."""
-    components = [c for c in components if c.version and c.ecosystem in TYPES]
-    if not components:
-        return []
-    known = _products(lookups)
-    if known is None:
-        return ["End-of-life dates could not be read."]
-    matched = [(c, known[a]) for c in components if (a := address(c)) in known]
+    components = [c for c in components if c.version]
+    matched = [(c, PROGRAMS[c.name]) for c in components if c.ecosystem == "product" and c.name in PROGRAMS]
+    components = [c for c in components if c.ecosystem in TYPES]
+    known = _products(lookups) if components else {}
+    problems = ["End-of-life dates could not be read."] if known is None else []
+    known = known or {}
+    matched += [(c, known[a]) for c in components if (a := address(c)) in known]
+    if not matched:
+        return problems
     answers = dict(lookups._each("Checking end-of-life dates", sorted({product for _, product in matched}), lambda p: _product(lookups, p), progress))
     for component, product in matched:
         if answers[product]:
             fact = facts[component.key]
             fact.support, fact.support_until, fact.support_name = judge(component.version or "", answers[product], today or date.today())
     failed = sorted(p for p, answer in answers.items() if answer is None)
-    return [f"End-of-life dates could not be read for: {', '.join(failed)}."] if failed else []
+    return problems + ([f"End-of-life dates could not be read for: {', '.join(failed)}."] if failed else [])
 
 
 def judge(version: str, product: dict[str, Any], today: date) -> tuple[Optional[str], Optional[str], Optional[str]]:
@@ -68,7 +71,7 @@ def judge(version: str, product: dict[str, Any], today: date) -> tuple[Optional[
 
 
 def _products(lookups: "Lookups") -> Optional[dict[str, str]]:
-    known = lookups.cache.cached("support:products", 7 * DAY)
+    known = lookups.cache.cached("support:all-products-2", 7 * DAY)
     if known is None:
         answer = _get(lookups, "identifiers/purl")
         rows = answer.get("result") if isinstance(answer, dict) else None
@@ -80,7 +83,7 @@ def _products(lookups: "Lookups") -> Optional[dict[str, str]]:
             name, product = str(row.get("identifier")), str((row.get("product") or {}).get("name"))
             if name.startswith(tuple(f"pkg:{kind}/" for kind in TYPES.values())) and re.fullmatch(r"[a-z0-9][a-z0-9.-]*", product):
                 known.setdefault(name, product)
-        lookups.cache.remember("support:products", known)
+        lookups.cache.remember("support:all-products-2", known)
     return known
 
 

@@ -17,13 +17,33 @@ StackBOM has no fixed list of libraries. It lists every package that your projec
 | Source | Examples |
 |---|---|
 | Python (PyPI) | Django, Flask, FastAPI, Requests, SQLAlchemy, NumPy, Pandas, PyTorch |
-| JavaScript (npm) | React, Next.js, Vue, Angular, Svelte, Express, NestJS, Axios, Webpack |
+| JavaScript (npm) | React, SolidJS, TypeScript, Next.js, Vue, Angular, Svelte, Express, NestJS, Axios, Webpack |
 | Flutter and Dart (pub.dev) | Flutter, Riverpod, Bloc, Dio |
 | Android, Java and Kotlin in Gradle projects (Google and Maven Central) | AndroidX, Jetpack Compose, Kotlin, Retrofit, OkHttp, Room, Spring Boot |
+| Java and Kotlin in Maven projects (Maven Central) | Spring Boot, Hibernate, Jackson, Log4j, JUnit |
+| .NET (NuGet) | ASP.NET Core and WPF packages, Entity Framework Core, Newtonsoft.Json, Serilog, xUnit |
+| Go | Gin, Echo, gRPC, Cobra, GORM |
+| Rust (crates.io) | Tokio, Serde, Actix Web, Axum |
+| PHP (Packagist) | Laravel, Symfony, Guzzle, Monolog, PHPUnit |
+| Ruby (RubyGems) | Rails, Sinatra, Nokogiri, Puma, RSpec |
+| Elixir (Hex) | Phoenix, Ecto, Plug, Jason |
+| Swift packages, also in Xcode projects | Alamofire, SwiftNIO, Vapor |
+| C and C++: Conan, vcpkg, and what CMake downloads | OpenSSL, zlib, Boost, fmt, GoogleTest |
+| Godot and Blender | The version of the program, Godot add-ons, Python packages in Blender add-ons |
+| Databases, by an export in the project (`.sql`) | MySQL, MariaDB, PostgreSQL |
 | Images in Docker and Compose files | `python`, `node`, `nginx`, `postgres` |
 
-For all of these except images, online checks can find known vulnerabilities, newer versions and licences, and StackBOM can
-[test an update](#testing-an-update).
+Online checks can find known vulnerabilities, newer versions and licences, with these exceptions:
+
+| Type | What is checked |
+|---|---|
+| Swift | Vulnerabilities and newer versions, not the licence |
+| C and C++ | Newer versions of Conan packages only. The vulnerability database has no list of C and C++ packages |
+| Godot, Blender, databases and images | The End-of-Life date only |
+| Godot add-ons | Nothing |
+
+StackBOM can
+[test an update](#testing-an-update) of Python, npm, Flutter/Dart and Gradle packages, but not yet of the other types.
 
 ## Install
 
@@ -199,6 +219,8 @@ The result is also shown on the workflow's summary page. It needs Python 3.11 or
   except when you start an update test yourself.
 - When on, it sends package names and versions to `api.osv.dev`, `pypi.org`, `registry.npmjs.org`,
   `pub.dev`, `dl.google.com` and `repo1.maven.org`. File paths, project names and code are never sent.
+- For the other types it uses `api.nuget.org` (.NET), `proxy.golang.org` (Go), `index.crates.io` (Rust), `repo.packagist.org` (PHP) and
+  `rubygems.org` (Ruby), `hex.pm` (Elixir), `github.com` (Swift packages), `center2.conan.io` (Conan), and `api.deps.dev` for the licences of Go, Rust and Ruby packages.
 - It also downloads the list of exploited issues from `www.cisa.gov`, sends numbers of public issues (CVE) to
   `api.first.org`, and asks `endoflife.date` about well-known products by name, such as `django`. If you turned
   online checks on in an earlier version, these sites are not used until you agree to them.
@@ -211,7 +233,11 @@ The result is also shown on the workflow's summary page. It needs Python 3.11 or
   exclude more by name in Settings. StackBOM knows a registry is private from the project's own
   files, not from settings elsewhere on your computer, so exclude those packages by name.
 - A Gradle project does not say which source each package comes from. If it uses a private source,
-  only packages from well-known public groups (such as `androidx`) are sent.
+  only packages from well-known public groups (such as `androidx`) are sent. The same goes for Maven, and for .NET unless `nuget.config`
+  says which package comes from which source.
+- Go does not write down where a package comes from. Names on servers that look internal, such as `gitlab.example.com` or `host.corp`, are not
+  sent. A private repository on `github.com` looks like a public one, so exclude it by name.
+  The same goes for Swift packages, unless their address starts with `git@` or `ssh://`.
 - Anything that was not checked says so, with the reason. It is never shown as safe.
 - Scans are saved only on your computer. Settings shows the folder.
 - The dashboard accepts connections only from your own computer. StackBOM has no login, because it is made for one
@@ -232,17 +258,31 @@ The result is also shown on the workflow's summary page. It needs Python 3.11 or
 | `pubspec.yaml` alone | Only if pinned | No |
 | `gradle.lockfile` | Yes | No |
 | `build.gradle`, `build.gradle.kts`, `libs.versions.toml` | Usually, for the packages they name | No |
+| `pom.xml` | Usually, for the packages they name. With online checks on, also versions set by a public parent or BOM | No |
+| `packages.lock.json`, `obj/project.assets.json` (after `dotnet restore`) | Yes | Yes |
+| `.csproj`, `.vbproj`, `.fsproj`, `Directory.*.props` | Usually, for the packages they name | No |
+| `packages.config`, `dotnet-tools.json` | Yes | No |
+| `go.mod` | Yes | No |
+| `Cargo.lock`, `composer.lock`, `Gemfile.lock` | Yes | Yes |
+| `Cargo.toml`, `composer.json`, `Gemfile`, `*.gemspec` alone | Only if pinned | No |
+| `mix.lock` | Yes | Yes |
+| `Package.resolved`, `conan.lock` | Yes | No |
+| `mix.exs`, `Package.swift`, `conanfile.txt`, `conanfile.py`, `vcpkg.json` alone | Only if pinned | No |
+| `CMakeLists.txt`, `*.cmake` (`FetchContent`, `ExternalProject`, CPM) | Only if pinned | No |
+| `project.godot`, `plugin.cfg`, `blender_manifest.toml`, `.blend` | Usually | No |
+| `.sql` exports | The version of the server that the export came from | No |
 | `Dockerfile`, Compose files | Image tag or digest | No |
 | JavaScript libraries copied into the project, such as `vendor/jquery.min.js` | If the file or its name states it | No |
 | Web pages that load libraries from a CDN | If the address states it | No |
 
 **Confidence:** *high* = exact version from a lockfile or installed package; *medium* = exact
 version stated in a project file; *low* = a version range, a value
-worked out from build code, or an image tag that can change; *unknown* = no version.
+worked out from build code, the program that a file was made with, or an image tag that can change; *unknown* = no version.
 
 ## Limitations
 
-**Not supported yet:** .NET (NuGet), Maven projects (`pom.xml`), Go, Rust, PHP, Ruby and iOS packages (CocoaPods).
+**Not supported yet:** iOS packages from CocoaPods and Carthage, Scala (sbt), Haskell, Perl, R and others. If StackBOM
+finds one of these, or much code in a language it does not support, it shows a warning, so the list is not mistaken for a complete one.
 
 **Tested on:** Windows 10, and Debian Linux except for npm, Yarn and pnpm updates. It is made for macOS too, but has not been tested there yet.
 
@@ -251,13 +291,25 @@ worked out from build code, or an image tag that can change; *unknown* = no vers
 - **Gradle:** build files are programs, and StackBOM does not run them to scan. Without a `gradle.lockfile`, only the packages they name are
   found, and a warning says so. Turning on Gradle's
   [dependency locking](https://docs.gradle.org/current/userguide/dependency_locking.html) creates that file.
-- **Versions set by a platform (BOM)**, common with Jetpack Compose and Spring Boot, are unknown.
+- **Versions set by a platform (BOM)** in a Gradle project, common with Jetpack Compose and Spring Boot, are unknown.
+- **Maven** has no lockfile, so only the packages that `pom.xml` names are found, not those they bring in.
+- **.NET** projects without `packages.lock.json` need one `dotnet restore` or build on this computer. Otherwise only the packages that the
+  project files name are found.
+- **Go** projects set to a version before 1.17 do not name every package that other packages bring in.
+- **C and C++** packages are not checked for vulnerabilities. Libraries that CMake takes from the computer (`find_package`), and code from Git
+  submodules, are named in a warning without a version.
+- **Databases** are only found by a Docker image or an export in the project. An export says which version it came from, and your
+  server can be newer by now.
+- **Blender** files that are saved compressed do not show their version. Godot 3 projects do not state one.
+- **.NET, Maven, Go, Rust, PHP, Ruby, Elixir, Swift, C and C++** updates cannot be tested or installed by StackBOM yet.
 - **Gradle plugins** are listed, but cannot be checked for vulnerabilities.
 - **Docker images** are listed, but not opened or checked for vulnerabilities.
 - **Private packages** are listed, but not checked online. StackBOM only knows that a package is private if the project's own files
   show it, so exclude others by name in Settings. See [Privacy](#privacy).
 - **JavaScript libraries copied into the project** are recognised by file name or first comment. Only well-known public ones, such as
   jQuery, Bootstrap and Chart.js, are checked online. Any other file in a `vendor` folder is listed as a local file and never sent.
+- **Code without a package file:** StackBOM reads the files that name packages, not the code itself. An old PHP project without `composer.json`, for
+  example, gives an empty list, and a warning that says why.
 - **Install scripts** (`.sh`, `.ps1`, `.bat`, `Dockerfile`) that install packages by name are reported as warnings. What they install is not listed.
 - **End-of-Life dates** exist only for well-known products.
 - **Built-in modules**, such as `os` in Python or `fs` in Node.js, are part of the language and are not listed.

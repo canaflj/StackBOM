@@ -12,7 +12,6 @@ import re
 import secrets
 import shutil
 import sys
-import tempfile
 import xml.etree.ElementTree as ElementTree
 from contextlib import contextmanager
 from pathlib import Path
@@ -22,7 +21,7 @@ from stackbom.files import Project, UnreadableFile, join, table
 from stackbom.trial import CannotTest, Outcome, Session, Update, dart, gradle, managers
 from stackbom.trial.npm import Copy, Npm
 from stackbom.trial.python import Plan
-from stackbom.trial.run import clean, environment, find, run
+from stackbom.trial.run import clean, environment, find, run, temporary_folder
 
 PLACES = ("here", "docker")
 MAX_COPY = 1024 ** 3
@@ -64,7 +63,7 @@ def docker_problem() -> Optional[str]:
 
 
 def _ask_docker(question: str) -> tuple[int, str]:
-    with tempfile.TemporaryDirectory(prefix="stackbom-", ignore_cleanup_errors=True) as folder:
+    with temporary_folder() as folder:
         return run(_Quick(), [str(find("docker")), "version", "--format", question], Path(folder), _docker_settings(), Path(folder) / "out")
 
 
@@ -207,7 +206,7 @@ class Box:
 
 def run_tests(session: Session, project: Project, update: Update, exclude: list[str], outcome: Outcome, plan: Any, where: str) -> None:
     session.progress("Copying the project", 0, 0)
-    with tempfile.TemporaryDirectory(prefix="stackbom-", ignore_cleanup_errors=True) as folder:
+    with temporary_folder() as folder:
         work = Path(folder)
         _copy(project, update.place, work / "copy", outcome, session)
         managed = plan if isinstance(plan, managers.Plan) else None

@@ -1,0 +1,57 @@
+GIT
+  remote: https://example.com/forked.git
+  revision: 0123456789
+  specs:
+    forked (0.2.0)
+      rack (>= 2)
+
+PATH
+  remote: engines/engine
+  specs:
+    engine (0.1.0)
+      nokogiri (~> 1.15)
+
+GEM
+  remote: https://gems.acme.example/
+  specs:
+    acme-ui (3.1.0)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+    ci_tool (1.0.0)
+    nokogiri (1.15.4-x86_64-linux)
+      racc (~> 1.4)
+    nokogiri (1.15.4-arm64-darwin)
+      racc (~> 1.4)
+    pg (1.5.4)
+    puma (6.3.1)
+    racc (1.7.1)
+    rack (2.2.8)
+    rails (7.0.8)
+      rack (>= 2.2.4)
+    rspec (3.12.0)
+      rspec-core (~> 3.12.0)
+    rspec-core (3.12.2)
+    standard (1.31.0)
+
+PLATFORMS
+  arm64-darwin
+  x86_64-linux
+
+DEPENDENCIES
+  acme-ui!
+  ci_tool
+  engine!
+  forked!
+  pg (>= 1.1)
+  puma
+  rails (~> 7.0)
+  rspec
+  standard
+
+RUBY VERSION
+   ruby 3.2.0p0
+
+BUNDLED WITH
+   2.4.10

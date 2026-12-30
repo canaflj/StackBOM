@@ -1,0 +1,18 @@
+{
+  "components": [
+    "com.acme.secret:kit 5.0 direct runtime medium private",
+    "com.google.guava:guava 32.0.0-jre direct runtime medium registry",
+    "commons-codec:commons-codec 1.15 direct runtime medium registry",
+    "junit:junit 4.12 direct dev medium registry",
+    "org.apache.logging.log4j:log4j-core 2.14.1 direct runtime medium registry",
+    "org.apache.maven.plugins:maven-surefire-plugin 3.1.2 direct build medium registry",
+    "org.example:ranged ? direct runtime low registry",
+    "org.projectlombok:lombok 1.18.30 direct optional medium registry",
+    "org.springframework.boot:spring-boot-starter-web ? direct runtime unknown registry"
+  ],
+  "edges": [],
+  "warnings": [
+    "core/pom.xml: Maven has no lockfile",
+    "web/pom.xml: Maven has no lockfile"
+  ]
+}

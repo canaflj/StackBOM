@@ -141,7 +141,7 @@ def places(ecosystem: str, origin: str, inputs: Iterable[tuple[str, str, str]], 
     """The project folders where an update of a package can be tested, best first: (file, ecosystem, kind) and where it was found."""
     files = list(files)
     if ecosystem in ("maven", "gradle") and origin == "registry":  # the test finds the folder of the whole build from there
-        found_in = [file.rpartition("/")[0] for file, kind_of, kind in inputs if kind_of == "maven" and kind not in ("Local library", "gradle.lockfile") and file in files]
+        found_in = [file.rpartition("/")[0] for file, kind_of, kind in inputs if kind_of == "maven" and kind not in ("Local library", "gradle.lockfile", "pom.xml") and file in files]
         return sorted({"" if f == "gradle" else f.removesuffix("/gradle") for f in found_in}, key=lambda f: (f.count("/"), f))[:1]
     if ecosystem not in KINDS or origin != "registry":
         return []

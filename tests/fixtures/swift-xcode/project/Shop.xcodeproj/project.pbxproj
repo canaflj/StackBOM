@@ -1,0 +1,17 @@
+// !$*UTF8*$!
+{
+	objects = {
+		AA00 /* XCRemoteSwiftPackageReference "Alamofire" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Alamofire/Alamofire";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.0.0;
+			};
+		};
+		AA01 /* XCRemoteSwiftPackageReference "pay" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "git@github.com:acme-corp/pay.git";
+		};
+	};
+}

@@ -1,0 +1,16 @@
+{
+  "components": [
+    "acme/billing 1.0.0 direct runtime high private",
+    "acme/fork v2.0.1 direct runtime high git",
+    "monolog/monolog 2.3.0 direct runtime high registry",
+    "phpunit/phpunit 9.5.10 direct dev high registry",
+    "psr/log 1.1.4 direct runtime high registry",
+    "sebastian/version 3.0.2 indirect dev high registry",
+    "vendor-x/edge ? direct runtime low registry"
+  ],
+  "edges": [
+    "monolog/monolog@2.3.0 > psr/log@1.1.4",
+    "phpunit/phpunit@9.5.10 > sebastian/version@3.0.2"
+  ],
+  "warnings": []
+}

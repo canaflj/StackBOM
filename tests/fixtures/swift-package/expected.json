@@ -1,0 +1,12 @@
+{
+  "components": [
+    "github.com/apple/swift-crypto ? direct runtime low registry",
+    "github.com/apple/swift-log 1.4.2 direct runtime medium registry",
+    "github.com/jpsim/Yams 5.0.1 direct runtime medium registry",
+    "github.com/vapor/vapor ? direct runtime low registry"
+  ],
+  "edges": [],
+  "warnings": [
+    "Package.swift: No Package.resolved could be read"
+  ]
+}

@@ -7,6 +7,7 @@ import os
 import re
 import stat
 import tomllib
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from typing import Any, Iterable, Optional
 from urllib.parse import urlsplit
@@ -22,7 +23,10 @@ MAX_DEPTH = 40
 SKIP_FOLDERS = {
     ".git", ".hg", ".svn", "node_modules", "bower_components", "__pycache__", ".tox", ".nox",
     ".mypy_cache", ".pytest_cache", ".ruff_cache", ".gradle", ".dart_tool", ".yarn", ".pnpm-store", ".symlinks", ".plugin_symlinks",
+    ".godot", "_deps", "vcpkg_installed", "deriveddata",
 }
+
+DOTNET_PROJECTS = (".csproj", ".vbproj", ".fsproj")
 
 # BaseLoader builds only text, lists and dicts: no objects, and "1.10" stays "1.10".
 _YAML_LOADER = getattr(yaml, "CBaseLoader", yaml.BaseLoader)
@@ -68,6 +72,7 @@ class Project:
             except OSError:
                 self.notes.warn(folder, "Folder could not be opened, so it was not scanned.")
                 continue
+            beside = {entry.name.lower() for entry in entries}
             for entry in entries:
                 path = join(folder, entry.name)
                 try:
@@ -85,6 +90,8 @@ class Project:
                     continue
                 if is_link:
                     self.notes.warn(path, "Linked folder, not followed.")
+                elif self._is_output(path, name, beside):
+                    continue
                 elif os.path.isfile(self.root / path / "pyvenv.cfg"):
                     self.venvs.setdefault(folder, []).append(path)
                 elif name == "site-packages":
@@ -96,6 +103,34 @@ class Project:
             self.folders[folder] = files
         # Parents first, so a workspace root is handled before its members.
         self.folders = dict(sorted(self.folders.items(), key=lambda item: (item[0].count("/"), item[0] != "", item[0])))
+
+    def _is_output(self, path: str, name: str, beside: set[str]) -> bool:
+        """Build output and downloaded packages: they repeat what the project's own files say, and are not the project's code."""
+        if name in ("bin", "obj"):
+            return any(file.endswith(DOTNET_PROJECTS) for file in beside)
+        if name == "target":
+            return bool(beside & {"pom.xml", "cargo.toml"})
+        if name in ("deps", "_build"):
+            return "mix.exs" in beside
+        if name == ".build":
+            return "package.swift" in beside
+        if name == "pods":
+            return "podfile" in beside
+        if name == "bundle":  # Ruby
+            return path.lower().endswith("vendor/bundle")
+        full = self.root / path
+        if name == "vendor":  # PHP and Go, then Rust
+            return any((full / file).is_file() for file in ("autoload.php", "composer/installed.json", "modules.txt")) or (
+                "cargo.toml" in beside and self._first_has(full, ".cargo-checksum.json"))
+        return name == "packages" and self._first_has(full, ".nupkg")  # older .NET projects
+
+    @staticmethod
+    def _first_has(folder: Path, ending: str) -> bool:
+        try:
+            first = next((f for f in sorted(os.scandir(folder), key=lambda e: e.name) if f.is_dir() and not _is_link(f)), None)
+            return first is not None and any(name.endswith(ending) for name in os.listdir(first.path))
+        except OSError:
+            return False
 
     # -- reading files ------------------------------------------------------
 
@@ -147,6 +182,12 @@ class Project:
     def toml(self, path: str) -> dict[str, Any]:
         return self._parse(path, tomllib.loads, "TOML")
 
+    def xml(self, path: str) -> ElementTree.Element:
+        try:
+            return safe_xml(self.text(path))
+        except ValueError as error:
+            raise UnreadableFile("Not valid XML, so it was not read.") from error
+
     def yaml_documents(self, path: str) -> list[dict[str, Any]]:
         def load(text: str) -> Any:
             return {"all": [d for d in yaml.load_all(text, Loader=_YAML_LOADER) if isinstance(d, dict)]}
@@ -165,6 +206,18 @@ class Project:
         if not isinstance(data, dict):
             raise UnreadableFile(f"Unexpected {kind} content, so it was not read.")
         return data
+
+
+def safe_xml(data: str | bytes) -> ElementTree.Element:
+    """Without the parts of XML that can load other files or grow without end. Raises ValueError."""
+    if any((mark if isinstance(data, str) else mark.encode()) in data for mark in ("<!DOCTYPE", "<!ENTITY")):
+        raise ValueError("not expected in these files")
+    if isinstance(data, str):  # it is text already, so what it says about its encoding no longer holds
+        data = re.sub(r"^\s*<\?xml[^>]*\?>", "", data)
+    try:
+        return ElementTree.fromstring(data)
+    except (ElementTree.ParseError, RecursionError) as error:
+        raise ValueError("not valid") from error
 
 
 def _decoded(data: bytes) -> str:

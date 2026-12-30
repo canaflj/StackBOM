@@ -1,0 +1,11 @@
+{
+  "components": [
+    "minitest ? direct dev unknown registry",
+    "rack ? direct runtime low registry",
+    "sinatra 2.0.0 direct runtime medium registry"
+  ],
+  "edges": [],
+  "warnings": [
+    "Gemfile: No Gemfile.lock"
+  ]
+}

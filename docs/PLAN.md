@@ -20,7 +20,7 @@ Licence: Apache-2.0. All code is written from scratch.
 
 ## 2. What it includes
 
-- Scanning: Python, npm, Flutter/Dart, Android Gradle, Docker files
+- Scanning: Python, npm, Flutter/Dart, Android Gradle, Maven, .NET, Go, Rust, PHP, Ruby, Elixir, Swift, C and C++, Godot, Docker files
 - Dashboard: projects, inventory, dependency tree, vulnerabilities, licences, outdated packages
 - A confidence level on every component
 - Export: CycloneDX JSON, web page, Excel, CSV
@@ -33,7 +33,7 @@ Licence: Apache-2.0. All code is written from scratch.
 - Command-line mode
 - Install from GitHub on Windows, macOS and Linux
 
-**Later:** .NET, Maven, Go, Rust, PHP, scheduled scans, container images.
+**Later:** testing updates of the newer types, CocoaPods, scheduled scans, container images.
 
 ## 3. What each ecosystem can really provide
 
@@ -53,6 +53,16 @@ dashboard shows these limits instead of hiding them.
 | Flutter/Dart | `.dart_tool/package_graph.json`, when present | With `pubspec.lock` | Yes | Yes |
 | Android Gradle | `gradle.lockfile` | Yes | Yes | No |
 | Android Gradle | `libs.versions.toml`, `build.gradle`, `build.gradle.kts` | Usually, for direct ones | No | No |
+| Maven | `pom.xml` | Usually, for direct ones | No | No |
+| .NET | `packages.lock.json`, `obj/project.assets.json` | Yes | Yes | Yes |
+| .NET | Project files, `packages.config` | Usually, for direct ones (`packages.config`: yes) | Only in `packages.config` | No |
+| Go | `go.mod` | Yes | Yes, from Go 1.17 | No |
+| Rust, PHP, Ruby | `Cargo.lock`, `composer.lock`, `Gemfile.lock` | Yes | Yes | Yes |
+| Elixir | `mix.lock` | Yes | Yes | Yes |
+| Swift | `Package.resolved` | Yes | Yes | No |
+| C and C++ | `conan.lock` | Yes | Yes | No |
+| C and C++ | `conanfile.txt`, `conanfile.py`, `vcpkg.json`, CMake downloads | Only if pinned | No | No |
+| Godot, Blender, databases | `project.godot`, `plugin.cfg`, `.blend`, `.sql` exports | The version of the program that made the file | No | No |
 | Docker | `Dockerfile`, `compose.yaml` | Image tag or digest | No | No |
 
 What this means in practice:
@@ -81,8 +91,8 @@ Turned on by the user. The first time, a screen lists exactly which sites are co
 
 | Data | Source |
 |---|---|
-| Vulnerabilities | OSV (`api.osv.dev`) for PyPI, npm, Pub and Maven packages |
-| Latest version and licence | `pypi.org`, `registry.npmjs.org`, `pub.dev` |
+| Vulnerabilities | OSV (`api.osv.dev`) for all package types except images, Gradle plugins, and C and C++ |
+| Latest version and licence | Each type's own registry, and `api.deps.dev` for licences of Go, Rust and Ruby. Swift packages have no registry, so the tags of their repository on `github.com` are read. For example `pypi.org`, `registry.npmjs.org`, `pub.dev` |
 | Latest version and licence, Android | Google Maven and Maven Central (licence from the package's POM file) |
 | Issues that are exploited now | CISA's list (`www.cisa.gov`), downloaded whole |
 | Chance of being exploited in the next 30 days | EPSS (`api.first.org`), by CVE number |
@@ -110,7 +120,7 @@ src/stackbom/
   cli.py          commands
   scanner.py      walks the folder, picks parsers, merges results
   parsers/        one file per ecosystem, all with the same interface
-  versions.py     version comparison: Python, npm, Dart and Maven each have their own rules
+  versions.py     version comparison: each package type has its own rules
   lookups.py      OSV and registry clients
   exploits.py     attacked issues and chance of attack
   support.py      end-of-life dates

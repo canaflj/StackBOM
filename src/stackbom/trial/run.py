@@ -6,9 +6,11 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Iterator, Optional
 
 if TYPE_CHECKING:
     from stackbom.trial import Session
@@ -17,6 +19,21 @@ if TYPE_CHECKING:
 KEEP = {"PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "LANG", "LC_ALL", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
         "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS"}
 MAX_OUTPUT = 100 * 1024 * 1024
+PATIENCE = 10  # seconds
+
+
+@contextmanager
+def temporary_folder(prefix: str = "stackbom-", inside: Optional[Path] = None) -> Iterator[str]:
+    """Is gone afterwards. Windows can keep files of a program that was just ended in use for a moment, so this tries again."""
+    folder = tempfile.TemporaryDirectory(prefix=prefix, dir=inside, ignore_cleanup_errors=True)
+    try:
+        yield folder.name
+    finally:
+        folder.cleanup()
+        end = time.monotonic() + PATIENCE
+        while os.path.exists(folder.name) and time.monotonic() < end:
+            time.sleep(0.1)
+            folder.cleanup()
 
 
 def environment(home: Path, **more: str) -> dict[str, str]:

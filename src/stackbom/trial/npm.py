@@ -10,7 +10,6 @@ import json
 import os
 import re
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any, Optional
 
@@ -19,7 +18,7 @@ from stackbom.lookups import skip_reason
 from stackbom.models import Component
 from stackbom.parsers.npm import EXACT, PUBLIC_HOSTS, Declared, NpmParser, Registries
 from stackbom.trial import CannotTest, Outcome, Session, Update
-from stackbom.trial.run import environment, find, run
+from stackbom.trial.run import environment, find, run, temporary_folder
 
 REGISTRY = "https://registry.npmjs.org/"
 NAME = re.compile(r"(?:@[A-Za-z0-9~_-][\w.~-]*/)?[A-Za-z0-9~_-][\w.~-]*")
@@ -47,7 +46,7 @@ def test(session: Session, project: Project, update: Update, exclude: list[str],
         raise CannotTest(f"{update.name} does not come from the public registry, or is on your list of packages never to send, "
                          "so it cannot be tested.")
     session.progress("Preparing a copy", 0, 0)
-    with tempfile.TemporaryDirectory(prefix="stackbom-", ignore_cleanup_errors=True) as folder:
+    with temporary_folder() as folder:
         work = Path(folder)
         copy.write(work / "project")
         npm.use(session, work, work / "project")

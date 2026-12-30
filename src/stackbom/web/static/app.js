@@ -42,8 +42,8 @@ const STATUS = {affected: 'Vulnerable', review: 'Needs review', clear: 'No known
 const USE = {runtime: 'Runtime', optional: 'Optional', dev: 'Development', build: 'Build tool', unknown: 'Not requested'};
 const CONFIDENCE = {
   high: 'High: exact version from a lockfile or installed package', medium: 'Medium: exact version stated in a project file',
-  low: 'Low: a version range, a value worked out from build code, or an image tag that can change', unknown: 'Unknown: the version could not be determined'};
-const ECOSYSTEM = {python: 'Python', npm: 'npm', dart: 'Flutter/Dart', maven: 'Android/Java', gradle: 'Gradle plugin', docker: 'Container image'};
+  low: 'Low: a version range, a value worked out from build code, the program that a file was made with, or an image tag that can change', unknown: 'Unknown: the version could not be determined'};
+const ECOSYSTEM = {python: 'Python', npm: 'npm', dart: 'Flutter/Dart', maven: 'Android/Java', gradle: 'Gradle plugin', docker: 'Container image', nuget: '.NET', go: 'Go', cargo: 'Rust', composer: 'PHP', gem: 'Ruby', hex: 'Elixir', swift: 'Swift', conan: 'C/C++ (Conan)', vcpkg: 'C/C++ (vcpkg)', cmake: 'C/C++ (CMake)', godot: 'Godot add-on', product: 'Program'};
 const INPUT = {'copied library': 'JavaScript library copied into the project', 'web page': 'Page that loads libraries from the web', 'Local library': 'Library file kept in the project',
   Dockerfile: 'Container images it uses', 'Compose file': 'Container images it uses'};
 const RESULT = {
@@ -246,11 +246,17 @@ const issueColumns = only => [
 
 function offNotice() {
   const s = S.scan;
-  if (s.online && newSites().length) return h('div', {class: 'notice'}, h('p', null, h('b', null, 'New checks are available. '), 'Which issues are being exploited now, and until when versions get fixes. They use sites you have not agreed to yet.'), button('See what is sent', askOnline, 'main'));
+  if (s.online && newSites().length) return h('div', {class: 'notice'}, h('p', null, h('b', null, 'New checks are available. '), 'They use sites you have not agreed to yet: ', newSites().map(x => x.site).join(', '), '.'), button('See what is sent', askOnline, 'main'));
   if (s.online) return null;
   return h('div', {class: 'notice'}, h('p', null, h('b', null, 'Vulnerabilities and updates have not been checked. '),
     S.state.settings.online ? 'Online checks are now on. Scan again to use them.' : 'Online checks are off, so nothing here should be read as safe.'),
     S.state.settings.online ? button('Scan again', scanNow, 'main') : button('Turn on online checks', askOnline, 'main'));
+}
+
+function nothingFound() {
+  if (S.scan.components.length) return null;
+  const about = S.scan.warnings.length ? 'The reason is under "Needs a look".' : 'StackBOM found no file that names packages, such as package.json, requirements.txt or composer.json.';
+  return h('div', {class: 'notice'}, h('p', null, h('b', null, 'No packages were found in this project. '), about));
 }
 
 const PAGES = {
@@ -285,18 +291,18 @@ const PAGES = {
       ...extra.length ? [h('li', null, h('b', null, `${count(extra.length, 'package')} not requested by any project file: `), join(extra.slice(0, 12).map(packageLink)), extra.length > 12 && ' and more', '. ', h('span', {class: 'muted'}, 'Installed or locked, but nothing asks for them.'))] : [],
       ...old.length ? [h('li', null, h('b', null, `${count(old.length, 'package')} deprecated or withdrawn: `), join(old.slice(0, 12).map(packageLink)), old.length > 12 && ' and more')] : [],
       ...s.warnings.map(w => h('li', null, h('span', {class: 'mono'}, w.file || '.'), h('br'), w.message))];
-    return [heading(project.name, `${project.folder}. Scanned ${when(s.finished)} in ${s.seconds} seconds.`), offNotice(),
+    return [heading(project.name, `${project.folder}. Scanned ${when(s.finished)} in ${s.seconds} seconds.`), nothingFound(), offNotice(),
       h('div', {class: 'stats'}, stat('Packages', c.components, `${c.direct} direct, ${c.components - c.direct} indirect`, null, 'packages'),
         stat('Vulnerable', s.online ? c.affected : '–', s.online ? `${count(s.findings.filter(f => f.confirmed).length, 'known issue')}${c.exploited ? `, ${c.exploited} exploited now` : ''}${c.review ? `, ${c.review} to review` : ''}` : 'not checked', s.online && c.affected ? 'critical' : null, 'vulnerabilities'),
-        stat('Not checked', c.unchecked, !s.online ? 'online checks were off' : c.unchecked ? 'reason shown on each package' : 'every package was checked', c.unchecked ? 'medium' : null, 'packages'),
+        stat('Not checked', c.unchecked, !s.online ? 'online checks were off' : c.unchecked ? 'reason shown on each package' : c.components ? 'every package was checked' : 'no packages to check', c.unchecked ? 'medium' : null, 'packages'),
         stat('Updates available', s.online ? c.outdated : '–', s.online ? `${s.components.filter(x => x.direct && ['major', 'minor', 'patch'].includes(x.update_kind)).length} for direct packages` : 'not checked', null, 'updates'),
-        stat('Licence unknown', c.no_licence, !s.online ? 'more are found with online checks' : c.no_licence ? 'no licence was stated' : 'every package states one', null, 'licences')),
+        stat('Licence unknown', c.no_licence, !s.online ? 'more are found with online checks' : c.no_licence ? 'no licence was stated' : c.components ? 'every package states one' : 'no packages to check', null, 'licences')),
       panel('Fix first', s.online ? fix.length : null, fix.length ? h('div', {class: 'scroll'}, h('table', null, h('thead', null, h('tr', null, ['Worst', 'Package', 'Version', 'Use', 'Exploited', 'Issues', 'What to do'].map(t => h('th', {scope: 'col'}, h('span', null, t))))),
           h('tbody', null, fix.slice(0, 8).map(x => h('tr', null, h('td', null, severity(first.get(x.id).severity)), h('td', {class: 'pkg'}, packageLink(x)), h('td', {class: 'ver'}, x.version), h('td', {class: 'one'}, useText(x)), h('td', {class: 'one'}, attack(first.get(x.id))), h('td', null, (s.found.get(x.id) || []).filter(f => f.confirmed).length),
             h('td', {class: 'wide'}, x.fix ? ['Update to ', h('b', {class: 'mono'}, x.fix), x.unfixed ? `, ${x.unfixed} would remain` : '', x.fix_issues ? h('small', null, 'That version has known issues too') : null] : 'No fixed version yet')))))) :
-          h('p', {class: 'empty'}, !s.online ? 'Turn on online checks to see which packages have known vulnerabilities.' : c.unchecked ? `No known vulnerabilities in the ${count(c.clear, 'package')} that could be checked.` : 'No known vulnerabilities were found.'),
+          h('p', {class: 'empty'}, !c.components ? 'There were no packages to check, so this does not mean that the project is safe.' : !s.online ? 'Turn on online checks to see which packages have known vulnerabilities.' : c.unchecked ? `No known vulnerabilities in the ${count(c.clear, 'package')} that could be checked.` : 'No known vulnerabilities were found.'),
           fix.length > 8 && h('a', {class: 'btn', href: link('vulnerabilities')}, 'See all vulnerabilities')),
-      h('div', {class: 'grid'}, h('div', {class: 'stack'}, panel('Needs a look', issues.length, issues.length ? h('ul', {class: 'list'}, issues) : h('p', {class: 'empty'}, 'No warnings. Every supported file was read.')),
+      h('div', {class: 'grid'}, h('div', {class: 'stack'}, panel('Needs a look', issues.length, issues.length ? h('ul', {class: 'list'}, issues) : h('p', {class: 'empty'}, s.inputs.length ? 'No warnings. Every supported file was read.' : 'No warnings, but also no file that StackBOM can read.')),
         panel('Read from', s.inputs.length, h('ul', {class: 'list'}, s.inputs.map(i => h('li', null, h('span', {class: 'mono'}, i.file), h('div', {class: 'muted'}, INPUT[i.kind] || `${ECOSYSTEM[i.ecosystem]}, ${i.has_tree ? 'with full dependency tree' : 'list only'}`)))))),
       h('div', {class: 'stack'}, changesPanel(),
         s.online && panel('Known issues by severity', null, h('div', {class: 'pad'}, bars(ORDER.severity.map(k => ({label: SEVERITY[k], n: c[k], tone: k}))))),
@@ -326,7 +332,7 @@ const PAGES = {
     return [heading('Vulnerabilities', 'Known issues from the public OSV database for the exact versions in this project. Records of the same issue under several names are shown once. "Exploited" shows what attackers are using now, or the chance of it in the next 30 days.'), offNotice(),
       h('div', {class: 'stats'}, ORDER.severity.map(k => stat(SEVERITY[k], s.online ? c[k] : '–', s.online ? 'confirmed for this version' : 'not checked', s.online && c[k] ? k : null))),
       s.online && c.unchecked > 0 && h('div', {class: 'notice'}, h('p', null, h('b', null, `${count(c.unchecked, 'package')} could not be checked. `), [...new Set(s.components.filter(x => x.status === 'unchecked').map(x => x.reason))].join(', '), '.')),
-      table({key: 'vulns', title: 'Issues', rows, sort: 'attack', empty: s.online ? 'No known vulnerabilities in the packages that were checked.' : 'Nothing has been checked yet.',
+      table({key: 'vulns', title: 'Issues', rows, sort: 'attack', empty: !s.components.length ? 'No packages were found, so there was nothing to check.' : s.online ? 'No known vulnerabilities in the packages that were checked.' : 'Nothing has been checked yet.',
         search: r => `${r.component.name} ${r.advisory} ${r.aliases.join(' ')} ${r.summary}`,
         filters: [{id: 'sev', label: 'Severity', options: [['', 'Any severity'], ...Object.entries(SEVERITY)], test: (r, v) => r.severity === v}, filterOf.place(), filterOf.ecosystem(), filterOf.direct(),
           {id: 'attack', label: 'Exploited', options: [['', 'Any chance'], ['now', 'Exploited now'], ['likely', '10% or more']], test: (r, v) => v === 'now' ? !!(r.exploited || r.malicious) : !!(r.exploited || r.malicious) || r.epss >= 0.1},
@@ -580,17 +586,17 @@ function showPackage(id, how, tab) {
   const some = ids => { const cell = h('span'); const show = all => cell.replaceChildren(...join((all ? ids : ids.slice(0, 15)).map(x => packageLink(s.byId.get(x)))), ...(!all && ids.length > 15 ? [' ', h('button', {type: 'button', class: 'link more', onclick: () => show(true)}, `Show all ${ids.length}`)] : [])); show(false); return cell; };
   const why = [c.direct && h('p', null, 'Your project asks for it directly.'), 
     paths.map(path => h('div', {class: 'why'}, path.flatMap((x, i) => [i ? h('span', {class: 'muted'}, '→') : null, x === id ? h('b', null, c.name) : packageLink(s.byId.get(x))]))),
-    !c.direct && !paths.length && h('p', {class: 'muted'}, c.scope === 'build' && c.ecosystem === 'python' ? 'It comes with every new Python environment.' : ['maven', 'gradle'].includes(c.ecosystem) ? (c.scope === 'unknown' ? 'It is in the version catalog, but no build file uses it.' : 'The lockfile lists it, but does not say which package brought it in.') : usedBy.length ? 'Only packages that nothing asks for use it.' : 'No project file asks for it, and no other package needs it. It may have been installed by hand.'),
+    !c.direct && !paths.length && h('p', {class: 'muted'}, c.scope === 'build' && c.ecosystem === 'python' ? 'It comes with every new Python environment.' : ['maven', 'gradle'].includes(c.ecosystem) ? (c.scope === 'unknown' ? 'It is in the version catalog, but no build file uses it.' : 'The lockfile lists it, but does not say which package brought it in.') : c.ecosystem === 'go' ? 'go.mod lists it, but does not say which package brought it in.' : ['swift', 'conan'].includes(c.ecosystem) ? 'The lockfile lists it, but does not say which package brought it in.' : usedBy.length ? 'Only packages that nothing asks for use it.' : 'No project file asks for it, and no other package needs it. It may have been installed by hand.'),
     uses.length > 0 && [h('h2', null, `Uses (${uses.length})`), some(uses)], usedBy.length > 0 && [h('h2', null, `Used by (${usedBy.length})`), some(usedBy)]];
   const details = tabs([['summary', 'Summary', h('dl', {class: 'facts'}, fact('Vulnerability', [status(c), found.length > 0 && [' ', h('button', {type: 'button', class: 'link', onclick: () => details.choose('issues', true)}, `See ${count(found.length, 'known issue')}`)], c.reason && h('div', {class: 'muted'}, c.reason)]),
       fact('Latest version', c.latest ? c.update_kind === 'current' ? `${c.latest} (up to date)` : c.latest : h('span', {class: 'muted'}, `Not checked: ${c.latest_reason.toLowerCase()}`)),
       c.support && fact('Fixes until', [supportTag(c), h('div', {class: 'muted'}, `${c.support_name}: ${until(c)}`)]), fact('Deprecated', c.deprecated && h('span', {class: 'error'}, c.deprecated)), fact('Use', useText(c)), fact('Licence', c.licence ? [`${c.licence} (${LICENCE[c.licence_kind].toLowerCase()})`, c.licence_rule && h('div', {class: 'error'}, 'Not allowed by your rules')] : ['Unknown', c.licence_rule && h('div', {class: 'error'}, 'Not allowed by your rules')]),
-      fact('Type', ECOSYSTEM[c.ecosystem]), fact('Comes from', {registry: 'Public registry', private: 'Private source', git: 'Git', url: 'Web address', path: 'Local file', sdk: 'Part of the SDK'}[c.origin]), fact('Asked for as', c.specs && h('span', {class: 'mono'}, c.specs)),
+      fact('Type', ECOSYSTEM[c.ecosystem]), fact('Comes from', c.ecosystem !== 'product' && {registry: c.ecosystem === 'swift' ? 'GitHub' : 'Public registry', private: 'Private source', git: 'Git', url: 'Web address', path: 'Local file', sdk: 'Part of the SDK'}[c.origin]), fact('Asked for as', c.specs && h('span', {class: 'mono'}, c.specs)),
       fact('Confidence', CONFIDENCE[c.confidence]))], found.length > 0 && ['issues', 'Known issues', [h('p', {class: 'muted'}, '"Exploited" shows what attackers are using now, or the chance of it in the next 30 days.'),
       table({key: 'issues', title: 'Known issues', rows: found, sort: 'attack', empty: '', columns: issueColumns(true)})], found.length], ['why', 'Why it is here', h('div', {class: 'sheet'}, why)], ['files', 'Found in', h('ul', {class: 'list'}, c.sources.map(x => h('li', {class: 'mono'}, x.line ? `${x.file}, line ${x.line}` : x.file)))]].filter(Boolean), found.length && (tab ? tab === 'issues' : S.page === 'vulnerabilities') ? 'issues' : tab && tab !== 'issues' ? tab : 'summary');
   openDetails({kind: 'package', id}, how, c.name, detailsHead(c.name, version(c), c.test_in?.length > 0 && [test && h('span', null, `Last test, ${test.to}: `, testLink(test)), button('Test an update', () => askTest(c), todo ? 'main' : '', 'check')], stepsOf(id, details.now)),
     c.summary && h('p', null, c.summary), todo && h('div', {class: 'advice'}, h('b', null, 'What to do'), h('p', null, todo)),
-    c.test_in && !c.test_in.length && c.origin === 'registry' && ['python', 'npm', 'dart', 'maven', 'gradle'].includes(c.ecosystem) && h('p', {class: 'muted test'}, c.ecosystem === 'npm' ? 'Updates cannot be tested for packages that are copied into the project.' : c.ecosystem === 'maven' ? 'Updates cannot be tested for packages that are only in a Gradle lockfile, or copied into the project.' : 'Updates of this package cannot be tested.'),
+    c.test_in && !c.test_in.length && c.origin === 'registry' && !['docker', 'product'].includes(c.ecosystem) && h('p', {class: 'muted test'}, !['python', 'npm', 'dart', 'maven', 'gradle'].includes(c.ecosystem) ? `StackBOM cannot test updates of ${ECOSYSTEM[c.ecosystem]} packages yet.` : c.ecosystem === 'npm' ? 'Updates cannot be tested for packages that are copied into the project.' : c.ecosystem === 'maven' ? 'Updates cannot be tested for packages in a Maven project (pom.xml), only in a Gradle lockfile, or copied into the project.' : 'Updates of this package cannot be tested.'),
     details.parts);
 }
 

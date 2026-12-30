@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "targets": {
+    "net8.0": {
+      "Microsoft.NET.Test.Sdk/17.6.0": {
+        "type": "package"
+      },
+      "xunit/2.4.2": {
+        "type": "package",
+        "dependencies": {
+          "xunit.core": "[2.4.2]"
+        }
+      },
+      "xunit.core/2.4.2": {
+        "type": "package"
+      },
+      "Api/1.0.0": {
+        "type": "project",
+        "dependencies": {
+          "Serilog.Sinks.File": "5.0.0"
+        }
+      },
+      "Serilog.Sinks.File/5.0.0": {
+        "type": "package"
+      }
+    }
+  },
+  "project": {
+    "restore": {
+      "projectPath": "C:\\made-up\\Tests\\Tests.csproj",
+      "sources": {
+        "https://api.nuget.org/v3/index.json": {},
+        "C:\\offline": {}
+      }
+    },
+    "frameworks": {
+      "net8.0": {
+        "dependencies": {
+          "Microsoft.NET.Test.Sdk": {
+            "target": "Package",
+            "version": "[17.6.0, )"
+          },
+          "xunit": {
+            "target": "Package",
+            "version": "[2.4.2, )"
+          }
+        }
+      }
+    }
+  }
+}

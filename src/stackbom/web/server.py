@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from stackbom import __version__, change, report
 from stackbom.compare import compare
 from stackbom.export import FORMATS, file_name
-from stackbom.files import MAX_FOLDERS
+from stackbom.files import DOTNET_PROJECTS, MAX_FOLDERS
 from stackbom.lookups import SITES
 from stackbom.service import install_update, run_test, scan_project, show_update, undo_update
 from stackbom.store import Store
@@ -35,7 +35,8 @@ from stackbom.trial.suite import docker_problem
 STATIC = Path(__file__).parent / "static"
 PROJECT_FILES = {"package.json", "pyproject.toml", "requirements.txt", "pipfile", "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
                  "uv.lock", "poetry.lock", "pubspec.yaml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts",
-                 "dockerfile", "compose.yaml", "docker-compose.yml"}
+                 "dockerfile", "compose.yaml", "docker-compose.yml", "packages.config", "pom.xml", "go.mod", "cargo.toml", "composer.json", "gemfile", "mix.exs",
+                 "package.swift", "conanfile.txt", "conanfile.py", "vcpkg.json", "cmakelists.txt", "project.godot", "blender_manifest.toml"}
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; "
                                "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
@@ -366,7 +367,7 @@ def list_folders(path: str) -> dict[str, Any]:
             continue
     for item in found[:300]:
         try:
-            item["project"] = any(name.lower() in PROJECT_FILES for name in os.listdir(item["path"]))
+            item["project"] = any(name.lower() in PROJECT_FILES or name.lower().endswith((*DOTNET_PROJECTS, ".sln", ".slnx", ".xcodeproj")) for name in os.listdir(item["path"]))
         except OSError:
             continue
     at_top = folder.parent == folder

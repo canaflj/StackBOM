@@ -9,7 +9,6 @@ import json
 import os
 import re
 import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator, Optional
@@ -20,7 +19,7 @@ from stackbom.files import Project, UnreadableFile, items, join, table, text_or_
 from stackbom.lookups import skip_reason
 from stackbom.parsers.dart import DartParser
 from stackbom.trial import CannotTest, Outcome, Session, Update
-from stackbom.trial.run import clean, environment, find, run
+from stackbom.trial.run import clean, environment, find, run, temporary_folder
 from stackbom.versions import DartVersion, parse
 
 NAME = re.compile(r"[a-zA-Z_][a-zA-Z0-9_]{0,200}")
@@ -218,7 +217,7 @@ def test(session: Session, project: Project, update: Update, exclude: list[str],
         raise CannotTest(f"{name} does not come from pub.dev, or is on your list of packages never to send, so it cannot be tested.")
     tools = Tools.find(copy.flutter)
     session.progress("Preparing a copy", 0, 0)
-    with tempfile.TemporaryDirectory(prefix="stackbom-", ignore_cleanup_errors=True) as folder:
+    with temporary_folder() as folder:
         work = Path(folder)
         (work / "home").mkdir()
         copy.write(work / "project")

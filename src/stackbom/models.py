@@ -21,6 +21,15 @@ class Source:
     line: int = 0  # 0 = the line is not known
 
 
+@dataclass(frozen=True)
+class Platform:
+    """Maven: where to look for a version that the project's own files leave to a parent or BOM from the public registry."""
+    parent: Optional[tuple[str, str]] = None  # name and version
+    boms: tuple[tuple[str, str], ...] = ()
+    properties: tuple[tuple[str, str], ...] = ()
+    wanted: str = ""  # the version as written, if it uses a property that is set there
+
+
 @dataclass
 class Component:
     ecosystem: str
@@ -34,6 +43,7 @@ class Component:
     specs: set[str] = field(default_factory=set)
     extras: set[str] = field(default_factory=set)  # Python only: the optional parts asked for, as in uvicorn[standard]
     sources: set[Source] = field(default_factory=set)
+    platform: Optional[Platform] = None
 
     @property
     def key(self) -> Key:
@@ -49,6 +59,7 @@ class Component:
         self.specs |= other.specs
         self.extras |= other.extras
         self.sources |= other.sources
+        self.platform = self.platform or other.platform
 
 
 @dataclass(frozen=True, order=True)
@@ -80,6 +91,13 @@ class Result:
         else:
             existing.merge(component)
         return component.key
+
+    def set_version(self, key: Key, version: str, confidence: str) -> None:
+        """Fill in a version that was not known when the files were read."""
+        component = self.components.pop(key)
+        component.version, component.confidence = version, confidence
+        new = self.add(component)
+        self.edges = {(new if a == key else a, new if b == key else b) for a, b in self.edges}
 
     def warn(self, file: str, message: str) -> None:
         self.warnings.add(ScanWarning(file, message))

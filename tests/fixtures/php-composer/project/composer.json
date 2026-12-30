@@ -1,0 +1,21 @@
+{
+    "name": "acme/shop",
+    "require": {
+        "php": ">=8.1",
+        "ext-json": "*",
+        "Monolog/monolog": "^2.0",
+        "acme/tax": "*",
+        "acme/fork": "^2.0",
+        "acme/billing": "^1.0",
+        "vendor-x/edge": "dev-main"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.5"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/*"
+        }
+    ]
+}

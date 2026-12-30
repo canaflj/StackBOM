@@ -108,7 +108,54 @@ class MavenVersion:
         return hash(tuple(self._rank(p) for p in self.parts))
 
 
-RULES = {"python": Version, "npm": SemVer, "dart": DartVersion, "maven": MavenVersion, "gradle": MavenVersion}
+class NuGetVersion(SemVer):
+    """Like SemVer, but with one to four numbers, and 1.0 is 1.0.0.0. Capitals make no difference."""
+
+    def __init__(self, text: str):
+        match = re.fullmatch(r"v?(\d+(?:\.\d+){0,3})(-[0-9a-z.-]+)?(?:\+[0-9a-z.-]+)?", text.strip().lower(), re.A)
+        if not match:
+            raise ValueError(text)
+        numbers = [int(part) for part in match[1].split(".")]
+        super().__init__("0.0.0" + (match[2] or ""))
+        self.release = tuple(numbers + [0] * (4 - len(numbers)))
+        self._order = (self.release, *self._order[1:])
+
+
+@total_ordering
+class GemVersion:
+    """RubyGems: a version with a letter in it comes before the same one without."""
+
+    def __init__(self, text: str):
+        text = text.strip().replace("-", ".pre.")
+        if not re.fullmatch(r"\d+(\.[0-9A-Za-z]+)*", text, re.A) or len(text) > 200:
+            raise ValueError(text)
+        parts = [int(p) if p.isdigit() else p for p in re.findall(r"\d+|[A-Za-z]+", text)]
+        first = next((n for n, p in enumerate(parts) if isinstance(p, str)), len(parts))
+        self.release, self.stable = tuple(parts[:first]), first == len(parts)
+        self._order = tuple(self._trimmed(parts[:first]) + self._trimmed(parts[first:]))
+
+    @staticmethod
+    def _trimmed(parts: list[Any]) -> list[Any]:
+        while parts and parts[-1] == 0:
+            parts = parts[:-1]
+        return parts
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, GemVersion) and self._order == other._order
+
+    def __lt__(self, other: "GemVersion") -> bool:
+        for a, b in zip_longest(self._order, other._order, fillvalue=0):
+            if a != b:
+                return isinstance(a, str) if isinstance(a, str) != isinstance(b, str) else a < b
+        return False
+
+    def __hash__(self) -> int:
+        return hash(self._order)
+
+
+RULES = {"python": Version, "npm": SemVer, "dart": DartVersion, "maven": MavenVersion, "gradle": MavenVersion, "nuget": NuGetVersion,
+         "go": SemVer, "cargo": SemVer, "composer": MavenVersion, "gem": GemVersion,  # Composer's words (beta, RC, patch) sort as in Maven
+         "hex": SemVer, "swift": SemVer, "conan": MavenVersion, "vcpkg": MavenVersion, "cmake": MavenVersion}
 
 
 def parse(ecosystem: str, text: Optional[str]) -> Any:

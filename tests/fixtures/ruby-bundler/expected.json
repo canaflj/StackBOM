@@ -1,0 +1,23 @@
+{
+  "components": [
+    "acme-ui 3.1.0 direct runtime high private",
+    "ci_tool 1.0.0 direct dev high registry",
+    "forked 0.2.0 direct runtime high git",
+    "nokogiri 1.15.4 direct runtime high registry",
+    "pg 1.5.4 direct runtime high registry",
+    "puma 6.3.1 direct runtime high registry",
+    "racc 1.7.1 indirect runtime high registry",
+    "rack 2.2.8 indirect runtime high registry",
+    "rails 7.0.8 direct runtime high registry",
+    "rspec 3.12.0 direct dev high registry",
+    "rspec-core 3.12.2 indirect dev high registry",
+    "standard 1.31.0 direct dev high registry"
+  ],
+  "edges": [
+    "forked@0.2.0 > rack@2.2.8",
+    "nokogiri@1.15.4 > racc@1.7.1",
+    "rails@7.0.8 > rack@2.2.8",
+    "rspec@3.12.0 > rspec-core@3.12.2"
+  ],
+  "warnings": []
+}

@@ -1,4 +1,4 @@
-"""Online checks: known vulnerabilities (OSV), latest versions and licences (PyPI, npm, pub.dev, Google Maven, Maven Central),
+"""Online checks: known vulnerabilities (OSV), latest versions and licences (from each type's own registry, and deps.dev),
 attacked issues (exploits.py) and end-of-life dates (support.py).
 
 Only names and versions of packages from the public registry are sent, and numbers of public issues.
@@ -6,21 +6,25 @@ A check that did not happen is always reported as "unchecked" with the reason, n
 """
 from __future__ import annotations
 
+import json
 import math
 import re
+import threading
 import time
 import xml.etree.ElementTree as ElementTree
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from fnmatch import fnmatch
 from typing import Any, Callable, Iterable, Optional, Protocol
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import httpx
 from packaging.licenses import InvalidLicenseExpression, canonicalize_license_expression
 from packaging.utils import canonicalize_name
 
-from stackbom import __version__, exploits, support
+from stackbom import __version__, exploits, poms, support
+from stackbom.files import safe_xml
 from stackbom.licences import FROM_LATEST
 from stackbom.models import Component, Key, Result
 from stackbom.versions import check_ranges, parse
@@ -32,6 +36,15 @@ SITES = (
     {"site": "pub.dev", "purpose": "Latest version and licence of Flutter and Dart packages", "sends": "Package names and versions"},
     {"site": "dl.google.com", "purpose": "Latest version and licence of Android packages", "sends": "Package names and versions"},
     {"site": "repo1.maven.org", "purpose": "Latest version and licence of Android and Java packages", "sends": "Package names and versions"},
+    {"site": "api.nuget.org", "purpose": "Latest version and licence of .NET packages", "sends": "Package names"},
+    {"site": "proxy.golang.org", "purpose": "Latest version of Go packages", "sends": "Package names"},
+    {"site": "index.crates.io", "purpose": "Latest version of Rust packages", "sends": "Package names"},
+    {"site": "repo.packagist.org", "purpose": "Latest version and licence of PHP packages", "sends": "Package names"},
+    {"site": "rubygems.org", "purpose": "Latest version of Ruby packages", "sends": "Package names"},
+    {"site": "hex.pm", "purpose": "Latest version and licence of Elixir packages", "sends": "Package names"},
+    {"site": "github.com", "purpose": "Latest version of Swift packages, which are published there", "sends": "Package names"},
+    {"site": "center2.conan.io", "purpose": "Latest version of C and C++ packages from Conan", "sends": "Package names"},
+    {"site": "api.deps.dev", "purpose": "Licence of Go, Rust and Ruby packages", "sends": "Package names and versions"},
     {"site": exploits.KEV_SITE, "purpose": "Which known issues are being exploited now", "sends": "Nothing: the whole list is downloaded"},
     {"site": exploits.EPSS_SITE, "purpose": "How likely it is that a known issue is exploited", "sends": "Numbers of known issues (CVE)"},
     {"site": support.SITE, "purpose": "Until when a version gets fixes", "sends": "Names of well-known products, such as django"},
@@ -39,8 +52,22 @@ SITES = (
 FIRST_SITES = tuple(s["site"] for s in SITES[:6])  # the ones there were before users' agreement was saved by site
 ONLINE = "Online checks"  # stands in for a file name in warnings
 OSV = "https://api.osv.dev/v1"
-OSV_NAMES = {"python": "PyPI", "npm": "npm", "dart": "Pub", "maven": "Maven"}
-NOT_IN_OSV = {"gradle": "Build plugins cannot be checked for vulnerabilities"}
+OSV_NAMES = {"python": "PyPI", "npm": "npm", "dart": "Pub", "maven": "Maven", "nuget": "NuGet", "go": "Go", "cargo": "crates.io",
+             "composer": "Packagist", "gem": "RubyGems", "hex": "Hex", "swift": "SwiftURL"}
+NOT_IN_OSV = {"gradle": "Build plugins cannot be checked for vulnerabilities", "conan": "The vulnerability database has no list of C and C++ packages",
+              "vcpkg": "The vulnerability database has no list of C and C++ packages", "product": "Only the End-of-Life date of programs is checked"}
+NO_REGISTRY = {"vcpkg": "Newer versions of vcpkg packages are not checked yet", "product": "Newer versions of programs are not checked yet"}
+NEW_SITES = {"nuget": {"api.nuget.org"}, "go": {"proxy.golang.org", "api.deps.dev"}, "cargo": {"index.crates.io", "api.deps.dev"},
+             "composer": {"repo.packagist.org"}, "gem": {"rubygems.org", "api.deps.dev"}, "hex": {"hex.pm"}, "swift": {"github.com"},
+             "conan": {"center2.conan.io"}}  # the first sites are not here: everyone agreed to those
+VALID_NAMES = {"maven": r"\w[\w-]*(\.[\w-]+)*(:\w[\w.-]*)?", "gradle": r"\w[\w-]*(\.[\w-]+)*(:\w[\w.-]*)?", "nuget": r"\w[\w.-]*",
+               "go": r"\w[\w.~-]*(/[\w~-][\w.~-]*)*", "cargo": r"\w[\w-]*", "composer": r"\w[\w.-]*/\w[\w.-]*", "gem": r"\w[\w.-]*", "hex": r"\w+",
+               "swift": r"(www\.)?github\.com/\w[\w-]*/\w[\w.-]*", "conan": r"\w[\w+.-]*", "vcpkg": r"\w[\w-]*", "product": r"[A-Za-z]+"}
+NUGET = "https://api.nuget.org/v3/registration5-gz-semver2/"
+DEPS_DEV = {"go": "go", "cargo": "cargo", "gem": "rubygems"}
+ONE_ANSWER = ("hex", "swift", "conan")  # one question tells everything there is about a package
+GEM_PAUSE = 0.11  # rubygems.org allows ten questions a second
+HEX_A_MINUTE = 90  # hex.pm allows 100
 GOOGLE_MAVEN = "https://dl.google.com/android/maven2"
 MAVEN_CENTRAL = "https://repo1.maven.org/maven2"
 GOOGLE_GROUPS = ("androidx.", "android.arch.", "com.android.", "com.google.", "com.crashlytics.")
@@ -105,14 +132,14 @@ def skip_reason(component: Component, exclude: Iterable[str]) -> Optional[str]:
 
 
 def _keep_private(component: Component, exclude: Iterable[str]) -> Optional[str]:
-    if component.ecosystem not in OSV_NAMES and component.ecosystem != "docker" and component.ecosystem not in NOT_IN_OSV:
-        return "This package type is not supported yet"
     if component.origin != "registry":
         return {"private": "Private source", "git": "Comes from Git", "url": "Comes from a web address",
                 "path": "Local file", "sdk": "Comes with the SDK"}.get(component.origin, "Not from the public registry")
+    if component.ecosystem not in OSV_NAMES and component.ecosystem != "docker" and component.ecosystem not in NOT_IN_OSV:
+        return "This package type is not supported yet"
     if re.search(r"[\x00-\x20\x7f\ud800-\udfff]", component.name + (component.version or "")):
         return "Not a valid package name or version"
-    if component.ecosystem in ("maven", "gradle") and not re.fullmatch(r"\w[\w-]*(\.[\w-]+)*(:\w[\w.-]*)?", component.name):
+    if component.ecosystem in VALID_NAMES and not re.fullmatch(VALID_NAMES[component.ecosystem], component.name, re.A if component.ecosystem in NEW_SITES else 0):
         return "Not a valid package name or version"
     if any(fnmatch(component.name.lower(), pattern.lower()) for pattern in exclude):
         return "Excluded in settings"
@@ -123,6 +150,8 @@ class Lookups:
     def __init__(self, cache: Cache, client: Optional[httpx.Client] = None, retry_wait: float = 1.0):
         self.cache = cache
         self.retry_wait = retry_wait
+        self._gems, self._next_gem = threading.Lock(), 0.0
+        self._hex, self._asked_hex = threading.Lock(), deque[float](maxlen=HEX_A_MINUTE)
         self.client = client or httpx.Client(timeout=20, headers={"User-Agent": f"stackbom/{__version__}"},
                                              limits=httpx.Limits(max_connections=WORKERS))
 
@@ -130,6 +159,7 @@ class Lookups:
             sites: Optional[Iterable[str]] = None) -> dict[Key, Facts]:
         """"sites" are the ones the user agreed to; None means all of them."""
         exclude = list(exclude)
+        poms.fill_versions(self, result, exclude, progress)
         facts: dict[Key, Facts] = {}
         allowed: list[Component] = []
         for key, component in result.components.items():
@@ -141,7 +171,13 @@ class Lookups:
                     facts[key].reason = "No exact version"
                 facts[key].reason = NOT_IN_OSV.get(component.ecosystem, facts[key].reason)
         self._vulnerabilities([c for c in allowed if c.version and c.ecosystem in OSV_NAMES], facts, progress)
-        self._registries(allowed, facts, progress)
+        waiting = {ecosystem for ecosystem, needed in NEW_SITES.items() if sites is not None and not needed <= set(sites)}
+        for component in allowed:
+            if component.ecosystem in waiting:
+                facts[component.key].latest_reason = "This check uses a site you have not agreed to yet"
+            elif component.ecosystem in NO_REGISTRY:
+                facts[component.key].latest_reason = NO_REGISTRY[component.ecosystem]
+        self._registries([c for c in allowed if c.ecosystem not in waiting and c.ecosystem not in NO_REGISTRY], facts, progress)
         problems = exploits.rank(self, [f for fact in facts.values() for f in fact.findings], sites)
         if sites is None or support.SITE in sites:
             images = [c for c in result.components.values() if c.ecosystem == "docker" and _keep_private(c, exclude) is None]
@@ -152,12 +188,12 @@ class Lookups:
 
     # -- network ------------------------------------------------------------
 
-    def request(self, method: str, url: str, read: Callable[[httpx.Response], Any] = httpx.Response.json, **options: Any) -> Any:
+    def request(self, method: str, url: str, read: Callable[[httpx.Response], Any] = httpx.Response.json, missing: tuple[int, ...] = (404, 410), **options: Any) -> Any:
         """The parsed answer, None for "not found"; anything else is a failure."""
         for attempt in range(3):
             try:
                 response = self.client.request(method, url, **options)
-                if response.status_code == 404:
+                if response.status_code in missing:
                     return None
                 if response.status_code == 200:
                     return read(response)
@@ -194,6 +230,8 @@ class Lookups:
             fact.findings = _findings(component, advisories)
             fact.status = ("affected" if any(f.confirmed for f in fact.findings) else "review" if fact.findings else "clear")
             fact.fix, fact.unfixed = recommended(component.ecosystem, fact.findings)
+            if component.ecosystem == "go" and fact.fix:
+                fact.fix = f"v{fact.fix.removeprefix('v')}"  # advisories leave out the "v" that Go wants
         self._check_fixes(components, facts)
 
     def _check_fixes(self, components: list[Component], facts: dict[Key, Facts]) -> None:
@@ -211,23 +249,23 @@ class Lookups:
 
     def _matches(self, batch: list[Component]) -> dict[Key, dict[str, str]]:
         found: dict[Key, dict[str, str]] = {c.key: {} for c in batch}
-        pending: list[tuple[Component, Optional[str]]] = [(c, None) for c in batch]
+        pending: list[tuple[Component, str, Optional[str]]] = [(c, name, None) for c in batch for name in sorted({c.name, c.name.lower()} if c.ecosystem == "swift" else {c.name})]
         for _ in range(20):  # some packages need more than one page
             queries = []
-            for component, token in pending:
-                query = {"package": {"ecosystem": OSV_NAMES[component.ecosystem], "name": component.name}, "version": component.version}
+            for component, name, token in pending:
+                query = {"package": {"ecosystem": OSV_NAMES[component.ecosystem], "name": name}, "version": component.version}
                 queries.append({**query, "page_token": token} if token else query)
             answer = self.request("POST", f"{OSV}/querybatch", json={"queries": queries})
             results = answer.get("results") if isinstance(answer, dict) else None
             if not isinstance(results, list) or len(results) != len(pending):
                 raise LookupFailed
             following = []
-            for (component, _), one in zip(pending, results):
+            for (component, name, _), one in zip(pending, results):
                 one = one or {}
                 for match in one.get("vulns") or []:
                     found[component.key][str(match["id"])] = str(match.get("modified", ""))
                 if one.get("next_page_token"):
-                    following.append((component, one["next_page_token"]))
+                    following.append((component, name, one["next_page_token"]))
             if not following:
                 return found
             pending = following
@@ -251,7 +289,7 @@ class Lookups:
     # -- registries -----------------------------------------------------------
 
     def _registries(self, components: list[Component], facts: dict[Key, Facts], progress: Progress) -> None:
-        wanted = {(c.ecosystem, c.name, version) for c in components for version in (None, c.version) if version or version is None}
+        wanted = {(c.ecosystem, c.name, version) for c in components for version in ((None,) if c.ecosystem in ONE_ANSWER else (None, c.version)) if version or version is None}
         answers = dict(self._each("Checking versions and licences", sorted(wanted, key=str), lambda w: self._package(*w), progress))
         for component in components:
             fact = facts[component.key]
@@ -265,7 +303,9 @@ class Lookups:
                 fact.latest, fact.latest_reason = _same_kind(latest, component.version), ""
                 if component.version in latest.get("retracted", ()):
                     fact.deprecated = "Withdrawn by its authors"
-            source = exact or ({} if component.version else latest) or {}
+            source = exact or ({} if component.version and component.ecosystem not in ONE_ANSWER else latest) or {}
+            if component.ecosystem in ONE_ANSWER:
+                fact.deprecated = fact.deprecated or (source.get("retired") or {}).get(component.version)
             fact.licence = source.get("licence")
             fact.deprecated = fact.deprecated or source.get("deprecated") or (latest or {}).get("discontinued")
             fact.summary = source.get("summary") or (latest or {}).get("summary")
@@ -276,9 +316,11 @@ class Lookups:
         known = self.cache.cached(key, DAY if version is None else 30 * DAY)
         if known is not None:
             return known
-        if ecosystem in ("dart", "maven", "gradle"):
+        if ecosystem not in ("python", "npm"):
+            sources = {"dart": self._from_pub, "nuget": self._from_nuget, "go": self._from_go, "cargo": self._from_crates,
+                       "composer": self._from_packagist, "gem": self._from_rubygems, "hex": self._from_hex, "swift": self._from_github, "conan": self._from_conan}
             try:
-                known = self._from_pub(name, version) if ecosystem == "dart" else self._from_maven(ecosystem, name, version)
+                known = sources[ecosystem](name, version) if ecosystem in sources else self._from_maven(ecosystem, name, version)
             except LookupFailed:
                 return None
             self.cache.remember(key, known)
@@ -341,6 +383,110 @@ class Lookups:
                 return found
         return None
 
+    def _from_nuget(self, name: str, version: Optional[str]) -> dict[str, Any]:
+        answer = self.request("GET", f"{NUGET}{quote(name.lower(), safe='')}/index.json")
+        pages = [p for p in (answer.get("items") if isinstance(answer, dict) else None) or [] if isinstance(p, dict)]
+        wanted = parse("nuget", version)
+        if version:
+            limits = [(p, parse("nuget", str(p.get("lower"))), parse("nuget", str(p.get("upper")))) for p in pages]
+            pages = [p for p, low, high in limits if None not in (wanted, low, high) and low <= wanted <= high]
+        newest: Optional[tuple[Any, dict[str, Any]]] = None
+        for page in pages[:-6:-1]:  # newest first. Five pages hold the last few hundred versions
+            entries = page.get("items")
+            if entries is None and str(page.get("@id")).startswith(NUGET):  # large packages have their versions in files of their own
+                entries = (self.request("GET", str(page["@id"])) or {}).get("items")
+            found = [(v, e) for item in entries or [] if isinstance(e := item.get("catalogEntry"), dict) and (v := parse("nuget", e.get("version"))) is not None]
+            if version:
+                exact = next((e for v, e in found if v == wanted), None)
+                return _nuget_facts(exact) if exact else {}
+            listed = [(v, e) for v, e in found if e.get("listed") is not False]
+            finished = [f for f in listed if not f[0].pre]
+            newest = newest or max(listed, key=lambda f: f[0], default=None)
+            if finished:
+                newest = max(finished, key=lambda f: f[0])
+                break
+        return _nuget_facts(newest[1]) if newest else {}
+
+    def _from_go(self, name: str, version: Optional[str]) -> dict[str, Any]:
+        if version:
+            return self._from_deps_dev("go", name, version)
+        answer = self.request("GET", f"https://proxy.golang.org/{re.sub('[A-Z]', lambda m: '!' + m[0].lower(), name)}/@latest")
+        return {"version": _short(answer.get("Version"), 100)} if isinstance(answer, dict) else {}
+
+    def _from_crates(self, name: str, version: Optional[str]) -> dict[str, Any]:
+        if version:
+            return self._from_deps_dev("cargo", name, version)
+        low = name.lower()
+        place = f"{len(low)}/{low}" if len(low) < 3 else f"3/{low[0]}/{low}" if len(low) == 3 else f"{low[:2]}/{low[2:4]}/{low}"
+        rows = self.request("GET", f"https://index.crates.io/{place}", read=_json_lines) or []
+        versions = [(v, str(r["vers"])) for r in rows if not r.get("yanked") and (v := parse("cargo", str(r.get("vers")))) is not None]
+        finished = [v for v in versions if not v[0].pre] or versions
+        return {"version": max(finished)[1] if finished else None, "retracted": [str(r.get("vers")) for r in rows if r.get("yanked")]} if rows else {}
+
+    def _from_packagist(self, name: str, version: Optional[str]) -> dict[str, Any]:
+        answer = self.request("GET", f"https://repo.packagist.org/p2/{quote(name.lower())}.json")
+        rows = ((answer.get("packages") if isinstance(answer, dict) else None) or {}).get(name.lower()) or []
+        entries, current = [], {}
+        for row in rows:  # each one only says what differs from the one before
+            current = {k: v for k, v in {**current, **row}.items() if v != "__unset"}
+            if (parsed := parse("composer", str(current.get("version")))) is not None:
+                entries.append((parsed, current))
+        if version:
+            wanted = parse("composer", version)
+            entries = [e for e in entries if e[0] == wanted]
+        finished = [e for e in entries if e[0].stable] or entries
+        if not finished:
+            return {}
+        entry = max(finished, key=lambda e: e[0])[1]
+        licences, gone = [str(n) for n in entry.get("license") or [] if n], entry.get("abandoned")
+        return {"version": entry["version"], "summary": _short(entry.get("description")), "licence": _short(" OR ".join(licences)),
+                "deprecated": _short(f"Abandoned by its authors{f'. Use {gone} instead' if isinstance(gone, str) else ''}") if gone else None}
+
+    def _from_rubygems(self, name: str, version: Optional[str]) -> dict[str, Any]:
+        if version:
+            return self._from_deps_dev("gem", name, version)
+        with self._gems:
+            now = time.monotonic()
+            wait, self._next_gem = max(0.0, self._next_gem - now), max(now, self._next_gem) + GEM_PAUSE * min(1, self.retry_wait)
+        time.sleep(wait)
+        answer = self.request("GET", f"https://rubygems.org/api/v1/gems/{quote(name, safe='')}.json")
+        return {"version": _short(answer.get("version"), 100), "summary": _short(answer.get("info"))} if isinstance(answer, dict) else {}
+
+    def _from_hex(self, name: str, _: Optional[str]) -> dict[str, Any]:
+        with self._hex:  # waiting inside the lock keeps the others waiting too
+            if len(self._asked_hex) == HEX_A_MINUTE:
+                time.sleep(max(0.0, self._asked_hex[0] + 60 - time.monotonic()) * min(1, self.retry_wait))
+            self._asked_hex.append(time.monotonic())
+        answer = self.request("GET", f"https://hex.pm/api/packages/{quote(name, safe='')}")
+        if not isinstance(answer, dict):
+            return {}
+        about, retired = answer.get("meta") or {}, answer.get("retirements") or {}
+        return {"version": _short(answer.get("latest_stable_version") or answer.get("latest_version"), 100), "summary": _short(about.get("description")),
+                "licence": _short(" / ".join(str(n) for n in about.get("licenses") or [] if n)),
+                "retired": {v: _short(f"Withdrawn by its authors{': ' + str(r['message']) if isinstance(r, dict) and r.get('message') else ''}") for v, r in retired.items()}}
+
+    def _from_github(self, name: str, _: Optional[str]) -> dict[str, Any]:
+        """The versions of a Swift package are the tags of its repository. This is the question Git itself asks."""
+        tags = self.request("GET", f"https://{name.removeprefix('www.')}.git/info/refs?service=git-upload-pack", read=_tags, missing=(401, 403, 404, 410), follow_redirects=True)  # to its new name
+        versions = [(v, tag) for tag in tags or [] if (v := parse("swift", tag)) is not None]
+        finished = [v for v in versions if not v[0].pre] or versions
+        return {"version": max(finished)[1].removeprefix("v")} if finished else {}
+
+    def _from_conan(self, name: str, _: Optional[str]) -> dict[str, Any]:
+        answer = self.request("GET", f"https://center2.conan.io/v2/conans/search?q={quote(name, safe='')}/*")
+        found = [str(r).partition("@")[0].partition("/") for r in (answer.get("results") if isinstance(answer, dict) else None) or []]
+        versions = [(v, text) for one, _, text in found if one == name and (v := parse("conan", text)) is not None]
+        return {"version": max(versions, key=lambda v: v[0])[1]} if versions else {}
+
+    def _from_deps_dev(self, ecosystem: str, name: str, version: str) -> dict[str, Any]:
+        """For registries that do not state the licence themselves, or only through an address with a low limit."""
+        answer = self.request("GET", f"https://api.deps.dev/v3/systems/{DEPS_DEV[ecosystem]}/packages/{quote(name, safe='')}/versions/{quote(version, safe='')}")
+        if not isinstance(answer, dict):
+            return {}
+        names = [str(n) for n in answer.get("licenses") or [] if n]
+        reason = _short(answer.get("deprecatedReason"))
+        return {"licence": _short(" / ".join(names)), "deprecated": (reason or "Deprecated by its authors") if answer.get("isDeprecated") else None}
+
     def _each(self, title: str, wanted: list[Any], action: Callable[[Any], Any], progress: Progress) -> Iterable[tuple[Any, Any]]:
         progress(title, 0, len(wanted))
         with ThreadPoolExecutor(WORKERS) as pool:
@@ -386,13 +532,26 @@ def _pub_licence(answer: Any) -> Optional[str]:
     return _short(" / ".join(names))
 
 
+def _nuget_facts(entry: dict[str, Any]) -> dict[str, Any]:
+    address, gone = str(entry.get("licenseUrl") or ""), entry.get("deprecation")
+    licence = entry.get("licenseExpression") or (unquote(address.removeprefix("https://licenses.nuget.org/")) if address.startswith("https://licenses.nuget.org/") else None)
+    deprecated = "Hidden by its authors" if entry.get("listed") is False else None
+    if isinstance(gone, dict):
+        other = (gone.get("alternatePackage") or {}).get("id")
+        deprecated = gone.get("message") or f"Deprecated by its authors{f'. Use {other} instead' if other else ''}"
+    return {"version": _short(entry.get("version"), 100), "licence": _short(licence), "summary": _short(entry.get("description")), "deprecated": _short(deprecated)}
+
+
+def _tags(response: httpx.Response) -> list[str]:
+    return re.findall(r"(?m) refs/tags/([\w.+-]{1,100})$", response.text, re.A)
+
+
+def _json_lines(response: httpx.Response) -> list[dict[str, Any]]:
+    return [row for line in response.text.splitlines() if line.strip() and isinstance(row := json.loads(line), dict)]
+
+
 def _xml(response: httpx.Response) -> ElementTree.Element:
-    if b"<!DOCTYPE" in response.content or b"<!ENTITY" in response.content:
-        raise ValueError("not expected in these files")
-    try:
-        return ElementTree.fromstring(response.content)
-    except ElementTree.ParseError as error:
-        raise ValueError("not valid") from error
+    return safe_xml(response.content)
 
 
 def _pom_text(pom: ElementTree.Element, name: str) -> Optional[str]:
@@ -460,7 +619,8 @@ def _finding(component: Component, ids: set[str], members: list[tuple[str, dict[
         for affected in data.get("affected") or []:
             package = affected.get("package") or {}
             name = str(package.get("name", ""))
-            same = canonicalize_name(name) == component.name if component.ecosystem == "python" else name == component.name
+            same = (canonicalize_name(name) == component.name if component.ecosystem == "python" else
+                    name.lower() == component.name.lower() if component.ecosystem in ("nuget", "composer", "swift") else name == component.name)
             if not same or package.get("ecosystem") != OSV_NAMES[component.ecosystem]:
                 continue
             records[-1].append(affected)

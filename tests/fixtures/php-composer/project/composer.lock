@@ -1,0 +1,134 @@
+{
+    "packages": [
+        {
+            "name": "monolog/monolog",
+            "version": "2.3.0",
+            "source": {
+                "type": "git",
+                "url": "https://example.com/x.git",
+                "reference": "0"
+            },
+            "require": {
+                "php": ">=7.2",
+                "psr/log": ">=1.0.1",
+                "psr/none-such-implementation": "1"
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ]
+        },
+        {
+            "name": "psr/log",
+            "version": "1.1.4",
+            "source": {
+                "type": "git",
+                "url": "https://example.com/x.git",
+                "reference": "0"
+            },
+            "require": {
+                "php": ">=7.2"
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ]
+        },
+        {
+            "name": "acme/tax",
+            "version": "dev-main",
+            "require": {
+                "psr/log": "^1.0"
+            },
+            "license": [
+                "MIT"
+            ],
+            "dist": {
+                "type": "path",
+                "url": "packages/tax"
+            }
+        },
+        {
+            "name": "acme/fork",
+            "version": "v2.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://example.com/x.git",
+                "reference": "0"
+            },
+            "require": {
+                "php": ">=7.2"
+            },
+            "license": [
+                "MIT"
+            ]
+        },
+        {
+            "name": "acme/billing",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://example.com/x.git",
+                "reference": "0"
+            },
+            "require": {
+                "php": ">=7.2"
+            },
+            "notification-url": "https://packages.acme.example/downloads/",
+            "license": [
+                "MIT"
+            ]
+        },
+        {
+            "name": "vendor-x/edge",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://example.com/x.git",
+                "reference": "0"
+            },
+            "require": {
+                "php": ">=7.2"
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ]
+        }
+    ],
+    "packages-dev": [
+        {
+            "name": "phpunit/phpunit",
+            "version": "9.5.10",
+            "source": {
+                "type": "git",
+                "url": "https://example.com/x.git",
+                "reference": "0"
+            },
+            "require": {
+                "php": ">=7.2",
+                "sebastian/version": "^3.0"
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ]
+        },
+        {
+            "name": "sebastian/version",
+            "version": "3.0.2",
+            "source": {
+                "type": "git",
+                "url": "https://example.com/x.git",
+                "reference": "0"
+            },
+            "require": {
+                "php": ">=7.2"
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ]
+        }
+    ]
+}

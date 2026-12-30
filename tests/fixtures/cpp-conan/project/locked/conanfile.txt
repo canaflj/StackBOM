@@ -1,0 +1,13 @@
+[requires]
+fmt/9.1.0
+openssl/[>=3 <4]
+acme-core/1.4.0@acme/stable
+
+[test_requires]
+gtest/1.13.0
+
+[tool_requires]
+cmake/3.25.3
+
+[generators]
+CMakeDeps

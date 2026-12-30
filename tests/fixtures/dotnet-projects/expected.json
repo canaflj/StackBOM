@@ -1,0 +1,18 @@
+{
+  "components": [
+    "Acme.Billing 3.1.0 direct runtime medium private",
+    "Dapper 2.0.90 direct runtime medium registry",
+    "Microsoft.Net.Compilers 2.4.0 direct dev high registry",
+    "Polly ? direct runtime low registry",
+    "Serilog 2.12.0 direct runtime medium registry",
+    "StyleCop.Analyzers 1.1.118 direct dev medium registry",
+    "Unknown.Version ? direct runtime unknown registry",
+    "dotnet-ef 8.0.0 direct dev medium registry",
+    "jQuery 3.3.1 direct runtime high registry",
+    "newtonsoft.json 12.0.1 direct runtime medium registry"
+  ],
+  "edges": [],
+  "warnings": [
+    "src/Web/Web.csproj: No packages.lock.json"
+  ]
+}

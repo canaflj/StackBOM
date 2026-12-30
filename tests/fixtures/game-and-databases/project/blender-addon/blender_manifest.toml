@@ -1,0 +1,11 @@
+schema_version = "1.0.0"
+id = "exporter"
+version = "1.0.0"
+name = "Exporter"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+wheels = [
+  "./wheels/pillow-10.3.0-cp311-cp311-win_amd64.whl",
+  "./wheels/pillow-10.3.0-cp311-cp311-macosx_11_0_arm64.whl",
+]

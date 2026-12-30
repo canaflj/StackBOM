@@ -1,0 +1,19 @@
+{
+  "components": [
+    "acme_pay 2.1.0 direct runtime high private",
+    "bunt 0.2.1 indirect dev high registry",
+    "credo 1.7.0 direct dev high registry",
+    "jason 1.4.0 direct runtime high registry",
+    "phoenix 1.7.2 direct runtime high registry",
+    "plug 1.14.0 indirect runtime high registry",
+    "tracer v0.4.0 direct runtime medium git"
+  ],
+  "edges": [
+    "acme_pay@2.1.0 > jason@1.4.0",
+    "credo@1.7.0 > bunt@0.2.1",
+    "credo@1.7.0 > jason@1.4.0",
+    "phoenix@1.7.2 > jason@1.4.0",
+    "phoenix@1.7.2 > plug@1.14.0"
+  ],
+  "warnings": []
+}

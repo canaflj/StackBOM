@@ -1,0 +1,22 @@
+source "https://rubygems.org"
+ruby "3.2.0"
+
+gem "rails", "~> 7.0" # the framework
+gem 'pg',
+    '>= 1.1'
+gem "engine", path: "engines/engine"
+gem "forked", git: "https://example.com/forked.git"
+
+group :development, :test do
+  gem "rspec"
+  if ENV["CI"]
+    gem "ci_tool"
+  end
+end
+
+gem "puma", group: :production
+gem "standard", groups: [:lint, :test], require: false
+
+source "https://gems.acme.example" do
+  gem "acme-ui"
+end

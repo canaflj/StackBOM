@@ -1,0 +1,18 @@
+{
+  "components": [
+    "acme-core 1.4.0 direct runtime high private",
+    "boost 1.81.0 direct runtime medium registry",
+    "catch2 3.3.2 direct dev medium registry",
+    "cmake 3.25.3 direct build high registry",
+    "fmt 9.1.0 direct runtime high registry",
+    "gtest 1.13.0 direct dev high registry",
+    "ninja 1.11.1 direct build medium registry",
+    "openssl 3.1.0 direct runtime high registry",
+    "spdlog 1.11.0 direct runtime medium registry",
+    "zlib 1.2.13 direct runtime high registry"
+  ],
+  "edges": [],
+  "warnings": [
+    "recipe/conanfile.py: No conan.lock could be read"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "components": [
+    "clap ? direct optional low registry",
+    "regex 1.5.4 direct runtime medium registry",
+    "time ? direct runtime low registry"
+  ],
+  "edges": [],
+  "warnings": [
+    "Cargo.toml: No Cargo.lock"
+  ]
+}
